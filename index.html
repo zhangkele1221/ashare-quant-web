@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A股 30万安全量化终端 · 红利低波单调ML</title>
-  <meta name="description" content="中国A股30万资金3-5只安全标的量化决策、9:25竞价过滤、六年样本外回测与Google Colab Pro GPU部署终端" />
+  <title>A股赚钱量化终端 · 每日精选标的与投资比例</title>
+  <meta name="description" content="A股赚钱量化终端：每日盘后多源排雷精选3-5只高胜率标的及建议投资比例、9:25竞价过滤与六年样本外实证" />
   <style>
     :root {
       --bg: #0b0e14;
@@ -331,8 +331,8 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <h1>A股 30万安全量化终端</h1>
-      <span class="brand-sub" id="hdr-meta">30万 · 3-5槽单行业限1只 · V5红利低波单调ML · 严格零未来函数</span>
+      <h1>A股赚钱量化终端</h1>
+      <span class="brand-sub" id="hdr-meta">每日盘后精选 3-5 只标的与建议投资比例 · 单行业限 1 只 · 严格零未来函数</span>
     </div>
     <div class="topbar-actions">
       <button class="btn" id="btn-theme" type="button">切换浅色</button>
@@ -342,11 +342,11 @@
 
   <nav class="nav-wrap">
     <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="live">1. 今日盘后决策 & 次日买单</button>
-      <button class="tab-btn" data-tab="auction">2. 9:25 竞价过滤器 & 下单计算</button>
-      <button class="tab-btn" data-tab="backtest">3. 2021-2026 六年样本外回测</button>
-      <button class="tab-btn" data-tab="trades">4. 逐笔成交审计账本</button>
-      <button class="tab-btn" data-tab="gpu">5. Colab Pro GPU & 模拟盘部署</button>
+      <button class="tab-btn active" data-tab="live">1. 今日盘后选股 & 投资比例</button>
+      <button class="tab-btn" data-tab="auction">2. 9:25 竞价过滤 & 仓位分配</button>
+      <button class="tab-btn" data-tab="backtest">3. 2021-2026 样本外回测</button>
+      <button class="tab-btn" data-tab="trades">4. 历史逐笔实盘审计</button>
+      <button class="tab-btn" data-tab="gpu">5. 策略风控规范 & 自动更新</button>
     </div>
   </nav>
 
@@ -358,12 +358,11 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">次日 30万优先买入计划（安全盾 + 行业限1只 + 主力资金与公告融合）</h2>
+            <h2 class="card-title">次日优先买入标的 & 建议投资比例（安全盾 + 行业限 1 只 + 主力资金与公告融合）</h2>
             <div class="card-note" id="live-rules-note"></div>
           </div>
           <div style="display:flex;gap:8px;">
-            <button class="btn" id="btn-goto-auction" type="button">带入 9:25 竞价模拟器 →</button>
-            <button class="btn btn-primary" id="btn-paper-exec" type="button">一键写入模拟盘</button>
+            <button class="btn btn-primary" id="btn-goto-auction" type="button">带入 9:25 竞价过滤器 →</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -372,14 +371,13 @@
               <tr>
                 <th>代码 / 名称</th>
                 <th>行业</th>
+                <th class="num">建议投资比例</th>
                 <th class="num">参考价</th>
                 <th class="num">流通市值</th>
                 <th class="num">20日均额</th>
                 <th class="num">综合分</th>
                 <th class="num">主力净流(万)</th>
                 <th class="num">散户净流(万)</th>
-                <th class="num">建议手数</th>
-                <th class="num">预算(元)</th>
                 <th>9:25安全区间</th>
                 <th>止损 / 止盈触发</th>
                 <th>公告与风控结论</th>
@@ -470,8 +468,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">09:25 集合竞价二次过滤 & 精确整手下单控制台</h2>
-            <div class="card-note">次日 9:25 集合竞价结束后，填入各候选股实际开盘涨幅(%)，系统即时剔除一字板/高开透支/异常低开，按行业限1只顺延补位并生成 9:30 分批买单。</div>
+            <h2 class="card-title">09:25 集合竞价二次过滤 & 建议投资比例分配</h2>
+            <div class="card-note">次日 9:25 集合竞价结束后，填入各候选股实际开盘涨幅(%)，系统即时剔除一字板/高开透支/异常低开，按单行业限 1 只顺延补位并给出 9:30 最终标的与建议投资比例。</div>
           </div>
           <div style="display:flex;gap:8px;">
             <button class="btn" id="btn-sim-stress" type="button">演练：模拟前2名高开+5%</button>
@@ -481,15 +479,11 @@
 
         <div class="control-grid">
           <div class="field">
-            <label for="auc-cap">可用总资金 (元)</label>
-            <input id="auc-cap" type="number" step="10000" value="300000" />
-          </div>
-          <div class="field">
-            <label for="auc-slots">目标持仓槽位 (3-5只)</label>
+            <label for="auc-slots">目标持仓只数 (3-5只)</label>
             <select id="auc-slots">
-              <option value="3">3 只 (单票约 33%)</option>
-              <option value="4">4 只 (单票约 25%)</option>
-              <option value="5" selected>5 只 (单票约 20% 推荐)</option>
+              <option value="3">3 只 (单票约 33.3%)</option>
+              <option value="4">4 只 (单票约 25.0%)</option>
+              <option value="5" selected>5 只 (单票约 20.0% 推荐)</option>
             </select>
           </div>
           <div class="field">
@@ -514,7 +508,7 @@
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">候选池 9:25 开盘涨幅录入</h2>
-            <span class="card-note">修改涨幅(%)右侧买单立即联动</span>
+            <span class="card-note">修改涨幅(%)右侧投资比例立即联动</span>
           </div>
           <div class="table-wrap">
             <table id="tbl-auc-input">
@@ -536,10 +530,10 @@
 
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title">9:30 最终执行买单</h2>
+            <h2 class="card-title">9:30 最终入选标的 & 投资比例</h2>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span class="badge badge-accent mono" id="auc-summary-badge">--</span>
-              <button class="btn" id="btn-export-csv" type="button">导出买单 CSV</button>
+              <button class="btn" id="btn-export-csv" type="button">导出清单 CSV</button>
             </div>
           </div>
           <div class="table-wrap">
@@ -547,9 +541,9 @@
               <thead>
                 <tr>
                   <th>标的</th>
-                  <th class="num">9:25价</th>
-                  <th class="num">买入股数</th>
-                  <th class="num">投入金额</th>
+                  <th>行业</th>
+                  <th class="num">建议投资比例</th>
+                  <th class="num">9:25开盘价</th>
                   <th class="num">硬止损价</th>
                   <th class="num">止盈触发价</th>
                 </tr>
@@ -570,8 +564,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">2021–2026 严格样本外净值曲线（Walk-Forward Purged OOS，初始资金 30万元）</h2>
-            <div class="card-note">所有交易按真实 T+1 锁定、±10%/±20% 涨跌停买不进/卖不出、100股整手、印花税分段(2023-08-28减半)、佣金(最低5元)与双边10bps滑点扣除</div>
+            <h2 class="card-title">2021–2026 严格样本外净值曲线（Walk-Forward Purged OOS，初始净值 1.00）</h2>
+            <div class="card-note">所有交易按真实 T+1 锁定、±10%/±20% 涨跌停买不进/卖不出、100股整手、印花税分段(2023-08-28减半)、万二佣金与双边10bps滑点扣除</div>
           </div>
           <span class="mono card-note" id="chart-hover-readout">移动鼠标悬停查看每日净值</span>
         </div>
@@ -585,7 +579,7 @@
       <div class="split-2">
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title">多方案样本外横向对比（30万元初始）</h2>
+            <h2 class="card-title">多方案样本外横向对比</h2>
             <span class="card-note">同一套 OOS 打分，对比不同槽位/板块/风控</span>
           </div>
           <div class="table-wrap">
@@ -593,7 +587,7 @@
               <thead>
                 <tr>
                   <th>策略方案</th>
-                  <th class="num">期末资金</th>
+                  <th class="num">累计收益</th>
                   <th class="num">年化CAGR</th>
                   <th class="num">夏普</th>
                   <th class="num">最大回撤</th>
@@ -616,7 +610,7 @@
               <thead>
                 <tr>
                   <th>单边滑点</th>
-                  <th class="num">30万期末资金</th>
+                  <th class="num">累计净值</th>
                   <th class="num">年化CAGR</th>
                   <th class="num">夏普比率</th>
                   <th class="num">最大回撤</th>
@@ -684,8 +678,6 @@
                 <th class="num">持股天数</th>
                 <th class="num">买入价</th>
                 <th class="num">卖出价</th>
-                <th class="num">股数</th>
-                <th class="num">净盈亏(元)</th>
                 <th class="num">净收益率</th>
                 <th>退出原因</th>
               </tr>
@@ -696,52 +688,44 @@
       </div>
     </section>
 
-    <!-- TAB 5: GOOGLE COLAB PRO GPU & DEPLOYMENT -->
+    <!-- TAB 5: RISK RULES & AUTO-UPDATE -->
     <section id="tab-gpu" class="panel-view">
       <div class="split-2">
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title">Google Colab Pro GPU 一键训练 & 公网网页部署</h2>
-            <span class="badge badge-accent">L4 24GB / A100 40GB 就绪</span>
+            <h2 class="card-title">每日盘后自动更新与实盘执行节奏</h2>
+            <span class="badge badge-up">周一至周五 15:45 自动更新</span>
           </div>
           <p class="muted" style="margin-top:0;">
-            项目已内置完整的 Colab Pro Notebook（<code>notebooks/colab_gpu_deploy.ipynb</code>）、PyTorch CUDA 跨截面深度模型（<code>CrossSectionalAlphaNet</code>，采用可微每日 Pearson IC + Top-K ListNet 损失函数）以及本地开源大模型公告排雷接口（兼容 vLLM / Ollama 的 <code>Qwen2.5-7B/14B-Instruct</code>）。
+            本终端每个交易日北京时间 <strong>15:45</strong> 自动增量拉取全市场 5,200+ 只 A 股日线、主力/散户资金流、涨跌停四池、减持解禁、巨潮法定公告与外盘 VIX，自动重算次日精选标的与建议投资比例并发布到当前网页。
           </p>
-          <div class="card-note" style="margin-bottom:6px;font-weight:600;color:var(--text);">在 Google Colab Pro 上 3 步上线你自己的公网 HTTPS 量化网页：</div>
-          <pre class="code-box"># 1. 打开 notebooks/colab_gpu_deploy.ipynb（选择运行时 -> L4 或 A100 GPU）
-# 2. 运行全部单元格：自动挂载 Google Drive 持久化 5,300+ 只 A 股数据 + GPU 训练
-# 3. 最后一个单元格自动启动 FastAPI + Cloudflare Tunnel，输出公网 HTTPS 链接：
-#    https://xxxx-xxxx.trycloudflare.com  (手机/电脑浏览器随时直接打开)</pre>
-
-          <div class="card-note" style="margin:12px 0 6px;font-weight:600;color:var(--text);">或在任意 Linux / Mac / 云服务器一键 Docker 启动：</div>
-          <pre class="code-box">cd ashare_quant
-./start_web.sh
-# 或 Docker:
-docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/data ashare-quant</pre>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>时间节点</th><th>执行动作</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="mono"><strong>15:45 后</strong></td><td>打开本页面「今日盘后选股 &amp; 投资比例」，查看次日入选标的、单票投资比例与备选池</td></tr>
+                <tr><td class="mono"><strong>次日 09:25</strong></td><td>核对开盘涨幅：一字涨停 / 高开 &gt; +3.5% / 低开 &lt; -4.5% 直接跳过，按备选池顺延补位</td></tr>
+                <tr><td class="mono"><strong>09:30–09:45</strong></td><td>按单票投资比例（常规 20%/只，严格单行业最多 1 只）分批成交</td></tr>
+                <tr><td class="mono"><strong>持仓跟踪</strong></td><td>严格 T+1；T+2 起硬止损 -10%，浮盈 &gt; +20% 回撤 6% 移动止盈；常规 10–20 日低摩擦轮换</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title">30万模拟盘账户账本（Paper Broker）</h2>
-            <div style="display:flex;gap:8px;">
-              <button class="btn" id="btn-reload-paper" type="button">刷新账本</button>
-              <button class="btn" id="btn-reset-paper" type="button">重置为30万</button>
-            </div>
+            <h2 class="card-title">Google Colab Pro GPU 按需进阶训练</h2>
+            <span class="badge badge-accent">L4 24GB / A100 40GB</span>
           </div>
-          <div class="kpi-grid" style="grid-template-columns:1fr 1fr;" id="paper-kpis"></div>
-          <div class="table-wrap">
-            <table id="tbl-paper-pos">
-              <thead>
-                <tr>
-                  <th>持仓标的</th>
-                  <th class="num">持股数量</th>
-                  <th>最新记录</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-          <div style="margin-top:12px;" class="card-note" id="paper-mode-note"></div>
+          <p class="muted" style="margin-top:0;">
+            私有源码仓库已内置一键 <code>git clone / git pull</code> 的 Colab Pro Notebook（<code>notebooks/colab_gpu_deploy.ipynb</code>），支持按需调用 CUDA GPU 训练跨截面深度模型（<code>CrossSectionalAlphaNet</code>）或运行本地开源大模型（<code>Qwen2.5-7B-Instruct</code>）辅助公告语义排雷，持续迭代打磨策略。
+          </p>
+          <pre class="code-box"># 私有仓库日常迭代 &amp; Colab Pro 同步
+# 1. Colab Secrets 添加只读 GITHUB_TOKEN
+# 2. 打开 notebooks/colab_gpu_deploy.ipynb (选择 L4 / A100 GPU)
+# 3. 一键自动 git pull 同步最新代码并复用 Google Drive 持久化数据</pre>
         </div>
       </div>
 
@@ -770,7 +754,6 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
 
     let BUNDLE = null;
     let ACTIVE_VARIANT = 'safe_5_auction';
-    let PAPER_STATE = { initial_cash: 300000, cash: 300000, positions: {}, history: [] };
     let AUC_GAPS = {};
 
     const fmtPct = (v, d = 2) => (v == null || isNaN(v)) ? '--' : `${v >= 0 ? '+' : ''}${(v * 100).toFixed(d)}%`;
@@ -844,7 +827,6 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
       }
       initAuctionGaps();
       renderAll();
-      loadPaperState();
     }
 
     function initAuctionGaps() {
@@ -857,7 +839,6 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
     function renderAll() {
       if (!BUNDLE) return;
       const lp = BUNDLE.live_plan || {};
-      const sp = BUNDLE.strategy_params || {};
       const upd = BUNDLE.generated_at ? ` · 更新于 ${BUNDLE.generated_at}` : '';
       const sched = BUNDLE.auto_update_schedule ? ` · ${BUNDLE.auto_update_schedule}` : '';
       document.getElementById('hdr-meta').textContent =
@@ -876,12 +857,17 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
       const gctx = lp.global_overnight || {};
       const vix = gctx.vix || {};
       const feeds = lp.data_feeds_status || {};
+      const pList = lp.priority_buy_plan || [];
+      const maxSlots = Number(lp.max_slots || 5);
+      const slotWt = Number(lp.slot_weight_pct || (100 / Math.max(1, maxSlots)));
+      const totalInvPct = lp.total_invest_pct != null ? Number(lp.total_invest_pct) : Math.min(100, pList.length * slotWt);
+      const cashPct = lp.cash_reserve_pct != null ? Number(lp.cash_reserve_pct) : Math.max(0, 100 - totalInvPct);
 
       document.getElementById('live-kpis').innerHTML = `
         <div class="kpi">
-          <div class="kpi-label">建议激活槽位（30万）</div>
-          <div class="kpi-val mono">${lp.recommended_active_slots ?? '--'} / ${lp.max_slots ?? 5} 槽</div>
-          <div class="kpi-sub">有效总仓位 ${Math.round((lp.effective_exposure || 0) * 100)}% · 单行业限1只</div>
+          <div class="kpi-label">建议投资总仓位</div>
+          <div class="kpi-val mono">${totalInvPct.toFixed(0)}% <span class="muted" style="font-size:14px;">(${pList.length}/${maxSlots}只)</span></div>
+          <div class="kpi-sub">单票 ${slotWt.toFixed(1)}% · 预留现金 ${cashPct.toFixed(0)}% · 单行业限1只</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">全市场四池情绪（${pools.date || '--'}）</div>
@@ -906,27 +892,28 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
       `;
 
       document.getElementById('live-rules-note').textContent =
-        `盘后融合打分 = 量价微结构ML底座 + 新浪主力/散户净流 + 东财龙虎榜 + 巨潮公告排雷；若9:25高开超+3.5%或一字板自动跳过并顺延备选。`;
+        `盘后融合打分 = 量价微结构ML底座 + 新浪主力/散户净流 + 东财龙虎榜 + 巨潮公告排雷；每只入选标的按建议投资比例等权配置，若9:25高开超+3.5%或一字板自动跳过并顺延备选。`;
 
       const pBody = document.querySelector('#tbl-priority tbody');
-      const pList = lp.priority_buy_plan || [];
-      pBody.innerHTML = pList.length ? pList.map(r => `
+      pBody.innerHTML = pList.length ? pList.map(r => {
+        const wt = Number(r.target_weight_pct || slotWt);
+        return `
         <tr>
           <td><strong>${r.name || '--'}</strong> <span class="mono muted">${r.code}</span></td>
           <td><span class="badge badge-neutral">${r.industry || '其他'}</span></td>
+          <td class="num mono"><span class="badge badge-accent" style="font-weight:700;font-size:13px;">${wt.toFixed(1)}%</span></td>
           <td class="num mono">${fmtNum(r.ref_close, 2)}</td>
           <td class="num mono">${fmtNum(r.circ_mv_yi, 1)}亿</td>
           <td class="num mono">${fmtNum(r.adv20_wan, 0)}万</td>
           <td class="num mono"><strong>${fmtNum(r.final_score, 3)}</strong></td>
           <td class="num mono ${clsSign(r.main_r0_net_wan)}">${r.main_r0_net_wan >= 0 ? '+' : ''}${fmtNum(r.main_r0_net_wan, 0)}</td>
           <td class="num mono ${clsSign(r.retail_r3_net_wan)}">${r.retail_r3_net_wan >= 0 ? '+' : ''}${fmtNum(r.retail_r3_net_wan, 0)}</td>
-          <td class="num mono"><strong>${r.suggested_shares}</strong></td>
-          <td class="num mono">${fmtRmb(r.est_notional_rmb)}</td>
           <td class="mono">${r.auction_buy_zone}</td>
           <td class="mono"><span class="down">${r.stop_loss_price}</span> / <span class="up">${r.profit_lock_trigger}</span></td>
           <td><span class="badge ${r.catalyst_bonus > 0 ? 'badge-up' : 'badge-neutral'}">${r.news_summary || '正常'}</span></td>
         </tr>
-      `).join('') : `<tr><td colspan="13" class="muted" style="text-align:center;padding:20px;">当前情绪/风控触发空仓保护（建议 0 槽空仓观望）</td></tr>`;
+      `;
+      }).join('') : `<tr><td colspan="12" class="muted" style="text-align:center;padding:20px;">当前情绪/风控触发空仓保护（建议 0% 仓位空仓观望）</td></tr>`;
 
       const bBody = document.querySelector('#tbl-backup tbody');
       bBody.innerHTML = (lp.backup_watchlist || []).slice(0, 10).map(r => `
@@ -984,14 +971,13 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
     /* ============ TAB 2: 9:25 AUCTION FILTER CONSOLE ============ */
     function runLocalAuctionFilter() {
       const lp = BUNDLE.live_plan || {};
-      const cap = Math.max(10000, Number(document.getElementById('auc-cap').value) || 300000);
       const maxSlots = Number(document.getElementById('auc-slots').value) || 5;
       const maxInd = Number(document.getElementById('auc-max-ind').value) || 1;
       const maxGap = Number(document.getElementById('auc-max-gap').value);
       const minGap = Number(document.getElementById('auc-min-gap').value);
       const effExp = Number(lp.effective_exposure ?? 1.0);
       const targetSlots = effExp <= 0.2 ? 0 : Math.max(1, Math.min(maxSlots, Math.round(maxSlots * effExp)));
-      const slotBudget = (cap * 0.98) / Math.max(1, maxSlots);
+      const slotWtPct = Math.round((1000 / Math.max(1, maxSlots))) / 10;
 
       const pool = [...(lp.priority_buy_plan || []), ...(lp.backup_watchlist || [])].slice(0, 12);
       const approved = [];
@@ -1022,13 +1008,12 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
           return;
         }
         const sp = (BUNDLE && BUNDLE.strategy_params) || {};
-        const slPct = Number(sp.stop_loss_pct ?? 0.08);
-        const tpPct = Number(sp.take_profit_trigger ?? 0.12);
+        const slPct = Number(sp.stop_loss_pct ?? 0.10);
+        const tpPct = Number(sp.take_profit_trigger ?? 0.20);
         if (approved.length < targetSlots) {
-          const shares = Math.floor((slotBudget / Math.max(openPx, 0.01)) / 100) * 100;
-          const notional = shares * openPx;
           approved.push({
-            ...item, gap, openPx, shares, notional,
+            ...item, gap, openPx,
+            weightPct: slotWtPct,
             stopPx: (openPx * (1 - slPct)).toFixed(2),
             tpPx: (openPx * (1 + tpPct)).toFixed(2),
           });
@@ -1065,16 +1050,17 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
         });
       });
 
-      const used = approved.reduce((s, x) => s + x.notional, 0);
+      const totalWt = Math.min(100, approved.reduce((s, x) => s + x.weightPct, 0));
+      const cashWt = Math.max(0, 100 - totalWt);
       document.getElementById('auc-summary-badge').textContent =
-        `入选 ${approved.length}/${targetSlots} 槽 · 预计投入 ${fmtRmb(used)} · 余现 ${fmtRmb(cap - used)}`;
+        `入选 ${approved.length}/${targetSlots} 只 · 建议总仓位 ${totalWt.toFixed(1)}% · 现金预留 ${cashWt.toFixed(1)}%`;
 
       document.querySelector('#tbl-auc-orders tbody').innerHTML = approved.map(a => `
         <tr>
           <td><strong>${a.name}</strong> <span class="mono muted">${a.code}</span></td>
+          <td>${a.industry || '其他'}</td>
+          <td class="num mono"><span class="badge badge-accent" style="font-weight:700;">${a.weightPct.toFixed(1)}%</span></td>
           <td class="num mono">${fmtNum(a.openPx, 2)} <span class="${clsSign(a.gap)}">(${a.gap>=0?'+':''}${a.gap.toFixed(1)}%)</span></td>
-          <td class="num mono"><strong>${a.shares}</strong></td>
-          <td class="num mono">${fmtRmb(a.notional)}</td>
           <td class="num mono down">${a.stopPx}</td>
           <td class="num mono up">${a.tpPx}</td>
         </tr>
@@ -1088,23 +1074,23 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
     }
 
     function renderAuctionTab() {
-      ['auc-cap', 'auc-slots', 'auc-max-ind', 'auc-max-gap', 'auc-min-gap'].forEach(id => {
+      ['auc-slots', 'auc-max-ind', 'auc-max-gap', 'auc-min-gap'].forEach(id => {
         const el = document.getElementById(id);
         el.onchange = runLocalAuctionFilter;
       });
       document.getElementById('btn-export-csv').onclick = () => {
         const rows = window.__LAST_AUC_APPROVED__ || [];
-        if (!rows.length) { showToast('当前没有可导出的买单'); return; }
-        const hdr = ['代码','名称','行业','9:25开盘价','涨跌幅(%)','买入股数','预计金额(元)','硬止损价','止盈触发价'];
-        const lines = [hdr.join(','), ...rows.map(a => [a.code, a.name, a.industry, a.openPx, a.gap.toFixed(2), a.shares, a.notional.toFixed(2), a.stopPx, a.tpPx].join(','))];
+        if (!rows.length) { showToast('当前没有可导出的标的'); return; }
+        const hdr = ['代码','名称','行业','建议投资比例(%)','9:25开盘价','涨跌幅(%)','硬止损价','止盈触发价'];
+        const lines = [hdr.join(','), ...rows.map(a => [a.code, a.name, a.industry, a.weightPct.toFixed(1), a.openPx, a.gap.toFixed(2), a.stopPx, a.tpPx].join(','))];
         const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `ashare_buy_orders_${(BUNDLE.live_plan||{}).signal_date || 'today'}.csv`;
+        a.download = `ashare_picks_${(BUNDLE.live_plan||{}).signal_date || 'today'}.csv`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast(`已导出 ${rows.length} 笔 9:30 执行买单 CSV`);
+        showToast(`已导出 ${rows.length} 只精选标的与投资比例 CSV`);
       };
       document.getElementById('btn-sim-stress').onclick = () => {
         const lp = BUNDLE.live_plan || {};
@@ -1146,9 +1132,9 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
 
       document.getElementById('bt-kpis').innerHTML = `
         <div class="kpi">
-          <div class="kpi-label">30万期末总资产 (${rep.start_date}→${rep.end_date})</div>
-          <div class="kpi-val mono ${clsSign(rep.total_return)}">${fmtRmb(cur.final_equity_rmb)}</div>
-          <div class="kpi-sub">累计收益 ${fmtPct(rep.total_return, 1)} (${rep.years} 年样本外)</div>
+          <div class="kpi-label">样本外累计收益 (${rep.start_date}→${rep.end_date})</div>
+          <div class="kpi-val mono ${clsSign(rep.total_return)}">${fmtPct(rep.total_return, 1)}</div>
+          <div class="kpi-sub">期末净值 ${(1 + Number(rep.total_return || 0)).toFixed(2)}x (${rep.years} 年样本外)</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">年化收益率 (CAGR · 扣费后)</div>
@@ -1182,7 +1168,7 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
       const cmpRows = Object.entries(variants).map(([k, v]) => `
         <tr style="${k === ACTIVE_VARIANT ? 'background:var(--accent-soft);' : ''}">
           <td><strong>${v.label}</strong></td>
-          <td class="num mono">${fmtRmb(v.final_equity_rmb)}</td>
+          <td class="num mono ${clsSign(v.report.total_return)}">${fmtPct(v.report.total_return, 1)}</td>
           <td class="num mono ${clsSign(v.report.cagr)}">${fmtPct(v.report.cagr, 2)}</td>
           <td class="num mono">${fmtNum(v.report.sharpe, 2)}</td>
           <td class="num mono down">${fmtPct(v.report.max_drawdown, 2)}</td>
@@ -1190,24 +1176,27 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
           <td class="num mono">${fmtNum(v.trade_stats.avg_hold_days, 2)}d</td>
         </tr>
       `).join('');
-      const bmRows = Object.entries(bms).map(([code, b]) => `
+      const bmRows = Object.entries(bms).map(([code, b]) => {
+        const bmRet = (b.nav && b.nav.length) ? (b.nav[b.nav.length - 1] - 1.0) : ((b.final_equity_rmb || 300000) / 300000 - 1.0);
+        return `
         <tr>
           <td class="muted">基准 · ${b.name} (${code})</td>
-          <td class="num mono muted">${fmtRmb(b.final_equity_rmb)}</td>
+          <td class="num mono ${clsSign(bmRet)}">${fmtPct(bmRet, 1)}</td>
           <td class="num mono ${clsSign(b.cagr)}">${fmtPct(b.cagr, 2)}</td>
           <td class="num mono muted">--</td>
           <td class="num mono down">${fmtPct(b.max_dd, 2)}</td>
           <td class="num mono muted">--</td>
           <td class="num mono muted">买入持有</td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
       document.querySelector('#tbl-compare tbody').innerHTML = cmpRows + bmRows;
 
       // Slippage stress table
       document.querySelector('#tbl-slippage tbody').innerHTML = (BUNDLE.slippage_stress || []).map(s => `
         <tr style="${s.slippage_bps === 10 ? 'background:var(--accent-soft);' : ''}">
           <td class="mono">${s.slippage_bps} bps ${s.slippage_bps === 10 ? '(基准假设)' : ''}</td>
-          <td class="num mono">${fmtRmb(s.final_equity_rmb)}</td>
+          <td class="num mono">${((s.final_equity_rmb || 300000) / 300000).toFixed(2)}x</td>
           <td class="num mono ${clsSign(s.cagr)}">${fmtPct(s.cagr, 2)}</td>
           <td class="num mono">${fmtNum(s.sharpe, 2)}</td>
           <td class="num mono down">${fmtPct(s.max_dd, 2)}</td>
@@ -1435,8 +1424,6 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
             <td class="num mono">${t.hold_days} 天</td>
             <td class="num mono">${fmtNum(t.entry_price, 2)}</td>
             <td class="num mono">${fmtNum(t.exit_price, 2)}</td>
-            <td class="num mono">${Math.round(t.shares)}</td>
-            <td class="num mono ${clsSign(t.net_pnl)}">${t.net_pnl >= 0 ? '+' : ''}${fmtNum(t.net_pnl, 0)}</td>
             <td class="num mono ${clsSign(t.net_return)}"><strong>${fmtPct(t.net_return, 2)}</strong></td>
             <td><span class="badge ${t.exit_reason==='stop_loss'?'badge-down':(t.exit_reason==='profit_lock'?'badge-up':'badge-neutral')}">${t.exit_reason}</span></td>
           </tr>
@@ -1447,11 +1434,12 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
       draw();
     }
 
-    /* ============ TAB 5: SAFETY & PAPER BROKER ============ */
+    /* ============ TAB 5: SAFETY RULES ============ */
     function renderSafetyRules() {
       const rules = BUNDLE.universe_rules || {};
       const labels = {
-        capital_rmb: '账户资金规模',
+        allocation_rule: '仓位投资比例',
+        industry_cap: '单行业分散上限',
         target_slots: '集中持仓结构',
         min_circ_mv: '流通市值底线',
         min_adv20: '流动性底线',
@@ -1459,90 +1447,10 @@ docker build -t ashare-quant . && docker run -p 8000:8000 -v $(pwd)/data:/app/da
         min_listed_days: '次新股过滤',
         hard_exclusions: '硬性多维排雷防火墙',
       };
-      document.querySelector('#tbl-safety-rules tbody').innerHTML = Object.entries(rules).map(([k, v]) => `
-        <tr><td><strong>${labels[k] || k}</strong></td><td>${k === 'capital_rmb' ? fmtRmb(v) : v}</td></tr>
-      `).join('');
-    }
-
-    async function loadPaperState() {
-      if (IS_STATIC_MODE) {
-        const saved = localStorage.getItem('ashare_paper_ledger_30w');
-        if (saved) PAPER_STATE = JSON.parse(saved);
-        document.getElementById('paper-mode-note').textContent = '当前为 GitHub Pages 在线终端（模拟盘账本自动保存于当前浏览器 LocalStorage）；每个交易日 15:45 (北京时间) 自动更新全市场盘后决策。';
-      } else {
-        try {
-          const r = await fetch('/api/paper-portfolio');
-          if (r.ok) PAPER_STATE = await r.json();
-          document.getElementById('paper-mode-note').textContent = '已连接 FastAPI 服务端持久化模拟盘账本 (data/artifacts/paper_ledger_30w.json)。';
-        } catch (e) {}
-      }
-      renderPaperState();
-    }
-
-    function renderPaperState() {
-      const posEntries = Object.entries(PAPER_STATE.positions || {});
-      document.getElementById('paper-kpis').innerHTML = `
-        <div class="kpi"><div class="kpi-label">可用现金</div><div class="kpi-val mono">${fmtRmb(PAPER_STATE.cash)}</div></div>
-        <div class="kpi"><div class="kpi-label">当前持仓标的数</div><div class="kpi-val mono">${posEntries.length} 只</div></div>
-      `;
-      document.querySelector('#tbl-paper-pos tbody').innerHTML = posEntries.length
-        ? posEntries.map(([c, sh]) => `<tr><td class="mono"><strong>${c}</strong></td><td class="num mono">${Math.round(sh)} 股</td><td class="muted">已入账</td></tr>`).join('')
-        : `<tr><td colspan="3" class="muted" style="text-align:center;padding:14px;">当前空仓，可在「今日盘后决策」一键提交模拟买单</td></tr>`;
-    }
-
-    document.getElementById('btn-paper-exec').addEventListener('click', async () => {
-      const lp = BUNDLE && BUNDLE.live_plan;
-      if (!lp || !lp.priority_buy_plan || !lp.priority_buy_plan.length) {
-        showToast('当前无优先买入计划');
-        return;
-      }
-      const orders = lp.priority_buy_plan.map(r => ({
-        code: r.code, side: 'BUY', order_shares: r.suggested_shares, ref_close: r.ref_close
-      }));
-      if (IS_STATIC_MODE) {
-        let filled = 0;
-        orders.forEach(o => {
-          const notional = o.order_shares * o.ref_close;
-          const fee = Math.max(5.0, notional * 0.0002) + notional * 0.00001;
-          const cost = notional + fee;
-          if (cost <= PAPER_STATE.cash) {
-            PAPER_STATE.cash -= cost;
-            PAPER_STATE.positions[o.code] = (PAPER_STATE.positions[o.code] || 0) + o.order_shares;
-            filled += 1;
-          }
-        });
-        localStorage.setItem('ashare_paper_ledger_30w', JSON.stringify(PAPER_STATE));
-        renderPaperState();
-        showToast(`已将 ${filled} 笔优先买单（含真实万二佣金与过户费）写入本地模拟盘`);
-      } else {
-        const res = await fetch('/api/paper-trade', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ trade_date: lp.signal_date, orders })
-        });
-        if (res.ok) {
-          const data = await res.json();
-          PAPER_STATE = data.state;
-          renderPaperState();
-          showToast(`模拟盘已成交 ${data.fills.length} 笔买单`);
-        }
-      }
-    });
-
-    document.getElementById('btn-reload-paper').addEventListener('click', loadPaperState);
-
-    const btnResetPaper = document.getElementById('btn-reset-paper');
-    if (btnResetPaper) {
-      btnResetPaper.addEventListener('click', () => {
-        if (!IS_STATIC_MODE) {
-          showToast('服务端模式请删除 data/artifacts/paper_ledger_30w.json 重置');
-          return;
-        }
-        PAPER_STATE = { cash: 300000.0, positions: {} };
-        localStorage.setItem('ashare_paper_ledger_30w', JSON.stringify(PAPER_STATE));
-        renderPaperState();
-        showToast('本地模拟盘已重置为初始资金 ¥300,000');
-      });
+      document.querySelector('#tbl-safety-rules tbody').innerHTML = Object.entries(rules)
+        .filter(([k]) => k !== 'capital_rmb')
+        .map(([k, v]) => `<tr><td><strong>${labels[k] || k}</strong></td><td>${v}</td></tr>`)
+        .join('');
     }
 
     document.getElementById('btn-refresh').addEventListener('click', async () => {
