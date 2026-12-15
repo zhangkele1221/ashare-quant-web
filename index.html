@@ -333,6 +333,40 @@
       margin: 8px 0;
     }
 
+    .us-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .us-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .us-chip-name { font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; }
+    .us-chip-val { font-family: var(--mono); font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; }
+    .us-sector-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .us-sector-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+    .tag-us-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid rgba(245,158,11,0.35); }
+    .tag-us-up { background: var(--up-soft); color: var(--up); border: 1px solid rgba(239,68,68,0.30); }
+    .tag-us-flat { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+
     .toast {
       position: fixed;
       bottom: 20px;
@@ -353,35 +387,49 @@
   <header class="topbar">
     <div class="brand">
       <h1>量化投资终端</h1>
-      <span class="brand-sub" id="hdr-meta">每日盘后精选 3-5 只标的与建议投资比例 · 单行业限 1 只 · 严格零未来函数</span>
+      <span class="brand-sub" id="hdr-meta">每日双更（15:45 盘后初版 + 次日 08:25 美股夜盘融合终版）· 单行业限 1 只 · 严格零未来函数</span>
     </div>
     <div class="topbar-actions">
       <button class="btn" id="btn-theme" type="button">切换浅色</button>
-      <button class="btn btn-primary" id="btn-refresh" type="button">刷新今日公开盘后数据</button>
+      <button class="btn btn-primary" id="btn-refresh" type="button">刷新最新数据</button>
     </div>
   </header>
 
   <nav class="nav-wrap">
     <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="live">1. 今日盘后选股 & 实盘调仓</button>
-      <button class="tab-btn" data-tab="auction">2. 9:25 竞价过滤 & 仓位分配</button>
+      <button class="tab-btn active" data-tab="live">1. 每日选股 &amp; 早盘美股研判</button>
+      <button class="tab-btn" data-tab="auction">2. 9:25 竞价过滤 &amp; 仓位分配</button>
       <button class="tab-btn" data-tab="backtest">3. 2021-2026 样本外回测</button>
       <button class="tab-btn" data-tab="trades">4. 历史逐笔实盘审计</button>
-      <button class="tab-btn" data-tab="gpu">5. GPU 深度学习 & 策略风控</button>
+      <button class="tab-btn" data-tab="gpu">5. GPU 深度学习 &amp; 策略风控</button>
     </div>
   </nav>
 
   <main class="container">
-    <!-- TAB 1: LIVE NIGHTLY PLAN -->
+    <!-- TAB 1: LIVE NIGHTLY & PRE-OPEN PLAN -->
     <section id="tab-live" class="panel-view active">
       <div class="kpi-grid" id="live-kpis"></div>
+
+      <!-- PRE-OPEN US OVERNIGHT & MORNING BRIEFING CARD -->
+      <div class="card" id="preopen-briefing-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="preopen-title">隔夜美股夜盘与早盘开盘前综合研判（每日 08:25 自动融合）</h2>
+            <div class="card-note" id="preopen-subtitle">每日 15:45 先出盘后初版；次日 08:25 自动获取昨晚美股收盘（道指/标普/纳指/半导体/中概/富时A50/黄金原油/VIX）及昨夜新增公告二次排雷，输出开盘前终版推荐</div>
+          </div>
+          <span class="badge badge-accent mono" id="preopen-phase-badge">--</span>
+        </div>
+        <div id="preopen-summary-box" style="font-size:12.5px;line-height:1.65;"></div>
+        <div class="us-strip" id="preopen-us-strip"></div>
+        <div class="us-sector-row" id="preopen-sector-row"></div>
+      </div>
 
       <!-- OFFICIAL STATEFUL MODEL PORTFOLIO REBALANCE SHEET -->
       <div class="card" id="model-portfolio-card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">官方实盘模型组合 · 明日调仓指令（严格与样本外回测引擎一致）</h2>
-            <div class="card-note" id="mp-subtitle">盘后自动跟踪当前模型持仓的持有天数、浮盈与 ATR 动态止损/移动止盈线，明确给出明日「卖出谁 / 继续持有谁 / 新买谁」</div>
+            <h2 class="card-title">官方实盘模型组合 · 调仓指令（严格与样本外回测引擎一致）</h2>
+            <div class="card-note" id="mp-subtitle">自动跟踪当前模型持仓的持有天数、浮盈与 ATR 动态止损/移动止盈线，并结合夜间公告与美股夜盘预警，明确给出「卖出谁 / 继续持有谁 / 新买谁」</div>
           </div>
           <span class="badge badge-accent mono" id="mp-status-badge">--</span>
         </div>
@@ -391,7 +439,7 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">次日优先买入标的 & 建议投资比例（PIT财报业绩 + 主升浪回踩 + 风险平价仓位 + 排雷盾）</h2>
+            <h2 class="card-title" id="priority-card-title">优先买入标的 &amp; 建议投资比例（PIT财报业绩 + 主升浪回踩 + 美股夜盘风控 + 风险平价仓位）</h2>
             <div class="card-note" id="live-rules-note"></div>
           </div>
           <div style="display:flex;gap:8px;">
@@ -883,14 +931,83 @@
       const upd = BUNDLE.generated_at ? ` · 更新于 ${BUNDLE.generated_at}` : '';
       const sched = BUNDLE.auto_update_schedule ? ` · ${BUNDLE.auto_update_schedule}` : '';
       const mdlName = (BUNDLE.strategy_params && BUNDLE.strategy_params.short_badge) || 'V6 景气成长动量';
+      const phaseLbl = lp.session_phase === 'pre_open' ? '早盘美股融合终版' : '盘后初版';
       document.getElementById('hdr-meta').textContent =
-        `${mdlName} · 盘后实况 ${lp.signal_date || '--'} (日线 ${lp.panel_last_date || '--'})${upd}${sched}`;
+        `${mdlName} · ${phaseLbl} ${lp.signal_date || '--'} (日线 ${lp.panel_last_date || '--'})${upd}${sched}`;
       renderLiveTab();
       renderAuctionTab();
       renderBacktestTab();
       renderTradesTab();
       renderSafetyRules();
       renderGpuDeepStatus();
+    }
+
+    function renderPreopenBriefing() {
+      const lp = BUNDLE.live_plan || {};
+      const gctx = lp.global_overnight || {};
+      const brief = lp.preopen_briefing || {};
+      const isPre = lp.session_phase === 'pre_open';
+      const indices = gctx.indices || [];
+      const tier = brief.risk_tier || gctx.risk_tier || 'NORMAL';
+      const tierBadgeCls = tier === 'RISK_OFF' ? 'badge-down' : (tier === 'CAUTION' ? 'badge-warn' : (tier === 'TAILWIND' ? 'badge-up' : 'badge-accent'));
+
+      const phaseBadge = document.getElementById('preopen-phase-badge');
+      phaseBadge.className = `badge ${tierBadgeCls} mono`;
+      phaseBadge.textContent = isPre
+        ? `早盘美股融合终版 · ${brief.updated_at || BUNDLE.generated_at || ''}`
+        : `盘后初版 · 次日 08:25 自动融合美股夜盘`;
+
+      const titleEl = document.getElementById('priority-card-title');
+      if (titleEl) {
+        titleEl.textContent = isPre
+          ? '今日开盘前终版推荐标的 & 建议投资比例（已融合昨晚美股夜盘 + 夜间公告二次排雷）'
+          : '次日优先买入标的 & 建议投资比例（盘后初版 · 次日 08:25 将结合美股夜盘二次精修）';
+      }
+
+      const bullets = (brief.summary_bullets && brief.summary_bullets.length)
+        ? brief.summary_bullets
+        : (gctx.summary_bullets || []);
+      const slotNote = brief.slot_change_note || gctx.overnight_risk_level || '';
+      const vetoCnt = Number(brief.overnight_vetoed_count || 0);
+      const holdAlerts = brief.holding_alerts || [];
+
+      let sumHtml = `<div><strong>外盘综合结论：</strong><span class="${tier === 'RISK_OFF' ? 'down' : (tier === 'CAUTION' ? 'warn' : '')}">${slotNote || '--'}</span>`;
+      if (isPre && vetoCnt > 0) {
+        sumHtml += ` · <span class="badge badge-warn">昨夜公告新增排雷拦截 ${vetoCnt} 只并已自动顺延替补</span>`;
+      } else if (isPre) {
+        sumHtml += ` · <span class="badge badge-neutral">昨夜公告二次扫描：候选池无新增地雷</span>`;
+      }
+      sumHtml += `</div>`;
+      if (bullets.length) {
+        sumHtml += `<div class="muted" style="margin-top:4px;">${bullets.map(b => `• ${b}`).join('<br/>')}</div>`;
+      }
+      if (holdAlerts.length) {
+        sumHtml += `<div style="margin-top:6px;">${holdAlerts.map(a => `<span class="badge badge-warn">持仓夜间预警：${a.name}(${a.code}) ${a.alert}</span>`).join(' ')}</div>`;
+      }
+      document.getElementById('preopen-summary-box').innerHTML = sumHtml;
+
+      document.getElementById('preopen-us-strip').innerHTML = indices.length ? indices.map(x => {
+        const isFx = x.symbol === 'CNY=X';
+        const pxStr = isFx ? fmtNum(x.price, 4) : fmtNum(x.price, 2);
+        const signCls = clsSign(x.chg_pct);
+        return `
+          <div class="us-chip">
+            <div class="us-chip-name"><span>${x.name}</span><span class="mono">${x.symbol}</span></div>
+            <div class="us-chip-val">
+              <span>${pxStr}</span>
+              <span class="${signCls}">${x.chg_pct >= 0 ? '+' : ''}${fmtNum(x.chg_pct, 2)}%</span>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="muted" style="font-size:12px;">等待美股夜盘行情更新...</div>`;
+
+      const secSigs = (brief.sector_signals && brief.sector_signals.length)
+        ? brief.sector_signals
+        : (gctx.sector_signals || []);
+      document.getElementById('preopen-sector-row').innerHTML = secSigs.length ? secSigs.map(s => {
+        const cls = s.score > 0 ? 'up' : 'down';
+        return `<div class="us-sector-pill"><strong>${s.sector}</strong> · <span class="${cls}">${s.direction}</span> <span class="muted mono">(${s.driver})</span></div>`;
+      }).join('') : '';
     }
 
     function renderModelPortfolio() {
@@ -933,6 +1050,8 @@
           <div class="muted mono" style="font-size:11.5px;margin-top:2px;">
             已持 ${h.hold_days}天 · 现仓约 ${fmtNum(h.weight_pct, 1)}% · ${h.stop_mode} <strong class="down">${fmtNum(h.dynamic_stop_price, 2)}</strong> (现价 ${fmtNum(h.last_price, 2)})
           </div>
+          ${h.overnight_us_tag ? `<div style="margin-top:3px;"><span class="reason-tag ${h.overnight_us_tag.startsWith('承压') ? 'tag-us-warn' : (h.overnight_us_tag.startsWith('外盘顺风') ? 'tag-us-up' : 'tag-us-flat')}">${h.overnight_us_tag}</span></div>` : ''}
+          ${h.overnight_alert ? `<div style="margin-top:3px;"><span class="badge badge-warn">昨夜公告预警: ${h.overnight_alert}</span></div>` : ''}
         </div>
       `).join('') : `<div class="muted" style="font-size:12.5px;padding:6px 0;">当前模型空仓（按右侧新买计划建仓）</div>`;
 
@@ -1003,17 +1122,18 @@
           <div class="kpi-sub">${gctx.overnight_risk_level || '--'}</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">V6 数据与 GPU 深度引擎</div>
-          <div class="kpi-val mono">${gpuSt.active ? 'GPU已融合' : '38因子+PIT'}</div>
-          <div class="kpi-sub">${feeds.money_flow_rows ?? 0}资金流 · 99.7%行业 · ${gpuSt.active ? `${gpuSt.gpu_name} (${Math.round((gpuSt.blend_weight||0)*100)}%)` : 'Colab GPU待接入'}</div>
+          <div class="kpi-label">V6 数据与双更引擎</div>
+          <div class="kpi-val mono">${lp.session_phase === 'pre_open' ? '08:25终版' : '15:45初版'}</div>
+          <div class="kpi-sub">${feeds.money_flow_rows ?? 0}资金流 · 13外盘联动 · ${gpuSt.active ? `GPU(${Math.round((gpuSt.blend_weight||0)*100)}%)` : '38因子PIT单调ML'}</div>
         </div>
       `;
 
+      renderPreopenBriefing();
       renderModelPortfolio();
 
       const exitTxt = (lp.auction_925_rules && lp.auction_925_rules.exit_rules) || '';
       document.getElementById('live-rules-note').textContent =
-        `V6 融合打分 = 38因子(PIT盈利与现金流/业绩加速PEAD/真实股息/反彩票低波聪明钱) Walk-Forward 单调ML + 主力/散户净流 + 龙虎榜 + 公告排雷；${exitTxt}`;
+        `V6 融合打分 = 38因子(PIT盈利与现金流/业绩加速PEAD/真实股息/反彩票低波聪明钱) Walk-Forward 单调ML + 主力/散户净流 + 隔夜美股跨市场风控 + 公告排雷；${exitTxt}`;
       const t5el = document.getElementById('tab5-exit-rule');
       if (t5el && exitTxt) t5el.textContent = exitTxt;
 
@@ -1021,6 +1141,8 @@
       pBody.innerHTML = pList.length ? pList.map(r => {
         const wt = Number(r.target_weight_pct || slotWt);
         const reasons = r.selection_reasons || [];
+        const usTag = r.overnight_us_tag || '';
+        const usTagCls = usTag.startsWith('承压') ? 'tag-us-warn' : (usTag.startsWith('外盘顺风') ? 'tag-us-up' : 'tag-us-flat');
         const pm = r.pit_metrics || {};
         const pyTxt = pm.profit_yoy != null ? `${pm.profit_yoy >= 0 ? '+' : ''}${pm.profit_yoy}%` : '--';
         const roeTxt = pm.roe_ann != null ? `${pm.roe_ann}%` : '--';
@@ -1032,7 +1154,7 @@
           <td><span class="badge badge-neutral">${r.industry || '其他'}</span></td>
           <td class="num mono"><span class="badge badge-accent" style="font-weight:700;font-size:13px;">${wt.toFixed(1)}%</span></td>
           <td class="num mono">${fmtNum(r.ref_close, 2)}</td>
-          <td><div class="reason-tags">${reasons.map(t => `<span class="reason-tag">${t}</span>`).join('') || '<span class="muted">--</span>'}</div></td>
+          <td><div class="reason-tags">${reasons.map(t => `<span class="reason-tag">${t}</span>`).join('')}${usTag ? `<span class="reason-tag ${usTagCls}">${usTag}</span>` : ''}${(!reasons.length && !usTag) ? '<span class="muted">--</span>' : ''}</div></td>
           <td class="num mono" style="font-size:11.5px;"><span class="${clsSign(pm.profit_yoy || 0)}">${pyTxt}</span> / ${roeTxt} / ${peTxt}</td>
           <td class="num mono"><strong>${fmtNum(r.final_score, 3)}</strong></td>
           <td class="num mono ${clsSign(r.main_r0_net_wan)}">${r.main_r0_net_wan >= 0 ? '+' : ''}${fmtNum(r.main_r0_net_wan, 0)}</td>
@@ -1041,7 +1163,7 @@
           <td><span class="badge ${r.catalyst_bonus > 0 ? 'badge-up' : 'badge-neutral'}">${r.news_summary || '正常'}</span></td>
         </tr>
       `;
-      }).join('') : `<tr><td colspan="11" class="muted" style="text-align:center;padding:20px;">当前情绪/风控触发空仓保护（建议 0% 仓位空仓观望）</td></tr>`;
+      }).join('') : `<tr><td colspan="11" class="muted" style="text-align:center;padding:20px;">当前情绪/美股风控触发空仓保护（建议 0% 仓位空仓观望）</td></tr>`;
 
       const bBody = document.querySelector('#tbl-backup tbody');
       bBody.innerHTML = (lp.backup_watchlist || []).slice(0, 10).map(r => `
@@ -1052,7 +1174,7 @@
           <td class="num mono">${fmtNum(r.final_score, 3)}</td>
           <td class="num mono ${clsSign(r.main_r0_net_wan)}">${r.main_r0_net_wan >= 0 ? '+' : ''}${fmtNum(r.main_r0_net_wan, 0)}</td>
           <td class="num mono">${fmtNum(r.circ_mv_yi, 1)}亿</td>
-          <td class="muted">${r.news_summary || '常规'}</td>
+          <td class="muted">${r.overnight_us_tag || r.news_summary || '常规'}</td>
         </tr>
       `).join('');
 
@@ -1066,19 +1188,21 @@
         </tr>
       `).join('') : `<tr><td colspan="3" class="muted" style="text-align:center;padding:18px;">今日 Top 35 安全候选池中未触发额外公告/解禁/减持雷区</td></tr>`;
 
-      // Global overnight table
+      // Global overnight table (13 benchmarks)
       document.getElementById('global-risk-badge').textContent = gctx.overnight_risk_level || '--';
       const mappingHints = {
-        '^IXIC': '科技/成长风险偏好', '^GSPC': '全球权益基准', '^SOX': 'A股半导体/芯片映射', 'SOXX': 'A股半导体/芯片映射',
-        'NVDA': 'AI算力/光模块映射', 'KWEB': '外资对中国资产情绪', '^HSI': '港股与A股联动情绪',
-        'GC=F': '黄金/贵金属板块', 'CL=F': '油气/化工周期板块', 'CNY=X': '汇率与北向资金偏好'
+        '^DJI': '美股蓝筹大盘风向', '^IXIC': '科技/成长风险偏好', '^GSPC': '全球权益基准',
+        '^SOX': 'A股半导体/芯片映射', 'SOXX': 'A股半导体/芯片映射', 'NVDA': 'AI算力/光模块映射',
+        'KWEB': '外资对中国互联网情绪', 'FXI': '外资中国大盘蓝筹情绪', 'CHA50': 'A股开盘最直接期指风向',
+        '^HSI': '港股与A股联动情绪', 'GC=F': '黄金/贵金属板块', 'HG=F': '铜/铝/有色金属周期',
+        'CL=F': '油气煤炭(航空反相)', 'CNY=X': '离岸汇率与外资偏好'
       };
       document.querySelector('#tbl-global tbody').innerHTML = (gctx.indices || []).map(x => `
         <tr>
           <td><strong>${x.name}</strong> <span class="mono muted">${x.symbol}</span></td>
-          <td class="num mono">${fmtNum(x.price, 2)}</td>
+          <td class="num mono">${fmtNum(x.price, x.symbol === 'CNY=X' ? 4 : 2)}</td>
           <td class="num mono ${clsSign(x.chg_pct)}">${x.chg_pct >= 0 ? '+' : ''}${fmtNum(x.chg_pct, 2)}%</td>
-          <td class="muted">${mappingHints[x.symbol] || ''}</td>
+          <td class="muted">${mappingHints[x.symbol] || ''}${x.quote_time ? ` · <span class="mono">${x.quote_time}</span>` : ''}</td>
         </tr>
       `).join('');
 
