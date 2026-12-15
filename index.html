@@ -215,6 +215,27 @@
     .badge-warn { background: var(--warn-soft); color: var(--warn); }
     .badge-accent { background: var(--accent-soft); color: var(--accent); }
     .badge-neutral { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+    .split-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    @media (max-width: 980px) { .split-3 { grid-template-columns: 1fr; } }
+    .mp-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .mp-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .mp-item { padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+    .mp-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .reason-tags { display: flex; flex-wrap: wrap; gap: 4px; max-width: 310px; white-space: normal; }
+    .reason-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      background: var(--accent-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
 
     /* Variant selector strip */
     .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
@@ -342,11 +363,11 @@
 
   <nav class="nav-wrap">
     <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="live">1. 今日盘后选股 & 投资比例</button>
+      <button class="tab-btn active" data-tab="live">1. 今日盘后选股 & 实盘调仓</button>
       <button class="tab-btn" data-tab="auction">2. 9:25 竞价过滤 & 仓位分配</button>
       <button class="tab-btn" data-tab="backtest">3. 2021-2026 样本外回测</button>
       <button class="tab-btn" data-tab="trades">4. 历史逐笔实盘审计</button>
-      <button class="tab-btn" data-tab="gpu">5. 策略风控规范 & 自动更新</button>
+      <button class="tab-btn" data-tab="gpu">5. GPU 深度学习 & 策略风控</button>
     </div>
   </nav>
 
@@ -355,10 +376,22 @@
     <section id="tab-live" class="panel-view active">
       <div class="kpi-grid" id="live-kpis"></div>
 
+      <!-- OFFICIAL STATEFUL MODEL PORTFOLIO REBALANCE SHEET -->
+      <div class="card" id="model-portfolio-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">官方实盘模型组合 · 明日调仓指令（严格与样本外回测引擎一致）</h2>
+            <div class="card-note" id="mp-subtitle">盘后自动跟踪当前模型持仓的持有天数、浮盈与 ATR 动态止损/移动止盈线，明确给出明日「卖出谁 / 继续持有谁 / 新买谁」</div>
+          </div>
+          <span class="badge badge-accent mono" id="mp-status-badge">--</span>
+        </div>
+        <div class="split-3" id="mp-grid"></div>
+      </div>
+
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">次日优先买入标的 & 建议投资比例（安全盾 + 行业限 1 只 + 主力资金与公告融合）</h2>
+            <h2 class="card-title">次日优先买入标的 & 建议投资比例（PIT财报业绩 + 主升浪回踩 + 风险平价仓位 + 排雷盾）</h2>
             <div class="card-note" id="live-rules-note"></div>
           </div>
           <div style="display:flex;gap:8px;">
@@ -371,16 +404,15 @@
               <tr>
                 <th>代码 / 名称</th>
                 <th>行业</th>
-                <th class="num">建议投资比例</th>
+                <th class="num">投资比例</th>
                 <th class="num">参考价</th>
-                <th class="num">流通市值</th>
-                <th class="num">20日均额</th>
+                <th>核心选股逻辑（白话归因）</th>
+                <th class="num">财报速览(净利/ROE/PE)</th>
                 <th class="num">综合分</th>
                 <th class="num">主力净流(万)</th>
-                <th class="num">散户净流(万)</th>
                 <th>9:25安全区间</th>
-                <th>止损 / 止盈触发</th>
-                <th>公告与风控结论</th>
+                <th>ATR止损 / 止盈触发</th>
+                <th>公告风控</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -657,7 +689,8 @@
               <option value="time_exit">time_exit (到期轮换)</option>
               <option value="alpha_decay">alpha_decay (因子衰减)</option>
               <option value="profit_lock">profit_lock (移动止盈)</option>
-              <option value="stop_loss">stop_loss (硬止损)</option>
+              <option value="breakeven_lock">breakeven_lock (保本锁盈)</option>
+              <option value="stop_loss">stop_loss (ATR止损)</option>
               <option value="regime_cut">regime_cut (情绪降仓)</option>
             </select>
             <select id="flt-pnl" class="btn">
@@ -697,7 +730,7 @@
             <span class="badge badge-up">周一至周五 15:45 自动更新</span>
           </div>
           <p class="muted" style="margin-top:0;">
-            本终端每个交易日北京时间 <strong>15:45</strong> 自动增量拉取全市场 5,200+ 只 A 股日线、主力/散户资金流、涨跌停四池、减持解禁、巨潮法定公告与外盘 VIX，自动重算次日精选标的与建议投资比例并发布到当前网页。
+            本终端每个交易日北京时间 <strong>15:45</strong> 自动增量拉取全市场 5,300+ 只 A 股日线、PIT 季报与业绩预告、99.7% 行业映射、主力/散户资金流、涨跌停四池、减持解禁、巨潮公告与外盘 VIX，自动更新「官方实盘调仓指令」与建议投资比例。
           </p>
           <div class="table-wrap">
             <table>
@@ -705,27 +738,29 @@
                 <tr><th>时间节点</th><th>执行动作</th></tr>
               </thead>
               <tbody>
-                <tr><td class="mono"><strong>15:45 后</strong></td><td>打开本页面「今日盘后选股 &amp; 投资比例」，查看次日入选标的、单票投资比例与备选池</td></tr>
-                <tr><td class="mono"><strong>次日 09:25</strong></td><td>核对开盘涨幅：一字涨停 / 高开 &gt; +3.5% / 低开 &lt; -4.5% 直接跳过，按备选池顺延补位</td></tr>
-                <tr><td class="mono"><strong>09:30–09:45</strong></td><td>按单票投资比例（常规 20%/只，严格单行业最多 1 只）分批成交</td></tr>
-                <tr><td class="mono"><strong>持仓跟踪</strong></td><td>严格 T+1；T+2 起硬止损 -10%，浮盈 &gt; +20% 回撤 6% 移动止盈；常规 10–20 日低摩擦轮换</td></tr>
+                <tr><td class="mono"><strong>15:45 后</strong></td><td>打开「今日盘后选股 &amp; 实盘调仓」，先看官方组合「明日卖出 / 继续持有(动态止损价)」，再看「明日新买标的与比例」</td></tr>
+                <tr><td class="mono"><strong>次日 09:25</strong></td><td>核对新买候选开盘涨幅：一字涨停 / 高开 &gt; +3.5% / 低开 &lt; -4.5% 自动跳过，按备选池顺延补位</td></tr>
+                <tr><td class="mono"><strong>09:30–09:45</strong></td><td>按风险平价建议比例分批成交，严格单行业最多 1 只、绝不追涨炸板股</td></tr>
+                <tr><td class="mono"><strong>持仓跟踪</strong></td><td id="tab5-exit-rule">严格 T+1；T+2 起 ATR 自适应动态止损 + 浮盈 &gt;+22% 移动止盈，波段纪律轮换</td></tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="gpu-deep-card">
           <div class="card-header">
-            <h2 class="card-title">Google Colab Pro GPU 按需进阶训练</h2>
-            <span class="badge badge-accent">L4 24GB / A100 40GB</span>
+            <h2 class="card-title">Google Colab Pro GPU 时序深度学习中枢 (GRU + Transformer)</h2>
+            <span class="badge badge-accent" id="gpu-status-badge">L4 24GB / A100 40GB 就绪</span>
           </div>
-          <p class="muted" style="margin-top:0;">
-            私有源码仓库已内置一键 <code>git clone / git pull</code> 的 Colab Pro Notebook（<code>notebooks/colab_gpu_deploy.ipynb</code>），支持按需调用 CUDA GPU 训练跨截面深度模型（<code>CrossSectionalAlphaNet</code>）或运行本地开源大模型（<code>Qwen2.5-7B-Instruct</code>）辅助公告语义排雷，持续迭代打磨策略。
-          </p>
-          <pre class="code-box"># 私有仓库日常迭代 &amp; Colab Pro 同步
-# 1. Colab Secrets 添加只读 GITHUB_TOKEN
-# 2. 打开 notebooks/colab_gpu_deploy.ipynb (选择 L4 / A100 GPU)
-# 3. 一键自动 git pull 同步最新代码并复用 Google Drive 持久化数据</pre>
+          <div id="gpu-deep-body">
+            <p class="muted" style="margin-top:0;">
+              已内置基于 PyTorch 的 <strong>30日时序卷积+GRU / Transformer + 跨截面诱导集合注意力 (ISAB)</strong> 架构（<code>src/ashare_quant/models/temporal_alpha_net.py</code>），与 V6 38 因子共享零未来函数特征。在 Colab Pro 上一键运行 <code>notebooks/colab_v6_gpu_train.ipynb</code>（L4 约 3 分钟）完成 2021–2026 严格样本外增量验证并自动回推轻量化权重（<code>models/v6_gpu_temporal.pt</code>），次日 15:45 云端自动激活 GPU 深度模型融合推理！
+            </p>
+            <pre class="code-box"># Colab Pro L4 / A100 一键训练与实盘上线：
+# 1. Colab Secrets 添加 GITHUB_TOKEN (Contents 读写权限)
+# 2. 打开私有仓库 notebooks/colab_v6_gpu_train.ipynb → 运行时选 L4 / A100 GPU
+# 3. 全部运行：5秒恢复全市场快照 → 跑完6年样本外消融 → 自动回推权重上线每日实盘！</pre>
+          </div>
         </div>
       </div>
 
@@ -753,7 +788,7 @@
     window.__QUANT_BUNDLE__ = window.__QUANT_BUNDLE__ || null;
 
     let BUNDLE = null;
-    let ACTIVE_VARIANT = 'safe_5_auction';
+    let ACTIVE_VARIANT = null;
     let AUC_GAPS = {};
 
     const fmtPct = (v, d = 2) => (v == null || isNaN(v)) ? '--' : `${v >= 0 ? '+' : ''}${(v * 100).toFixed(d)}%`;
@@ -838,16 +873,98 @@
 
     function renderAll() {
       if (!BUNDLE) return;
+      const variants = BUNDLE.variants || {};
+      if (!variants[ACTIVE_VARIANT]) {
+        ACTIVE_VARIANT = BUNDLE.primary_variant && variants[BUNDLE.primary_variant]
+          ? BUNDLE.primary_variant
+          : (Object.keys(variants)[0] || ACTIVE_VARIANT);
+      }
       const lp = BUNDLE.live_plan || {};
       const upd = BUNDLE.generated_at ? ` · 更新于 ${BUNDLE.generated_at}` : '';
       const sched = BUNDLE.auto_update_schedule ? ` · ${BUNDLE.auto_update_schedule}` : '';
+      const mdlName = (BUNDLE.strategy_params && BUNDLE.strategy_params.short_badge) || 'V6 景气成长动量';
       document.getElementById('hdr-meta').textContent =
-        `盘后实况 ${lp.signal_date || '--'} (日线面板 ${lp.panel_last_date || '--'})${upd}${sched}`;
+        `${mdlName} · 盘后实况 ${lp.signal_date || '--'} (日线 ${lp.panel_last_date || '--'})${upd}${sched}`;
       renderLiveTab();
       renderAuctionTab();
       renderBacktestTab();
       renderTradesTab();
       renderSafetyRules();
+      renderGpuDeepStatus();
+    }
+
+    function renderModelPortfolio() {
+      const mp = BUNDLE.model_portfolio || {};
+      const lp = BUNDLE.live_plan || {};
+      const sells = mp.sell_tomorrow || [];
+      const holds = mp.hold_tomorrow || [];
+      const openSlots = Number(mp.open_slots_to_buy ?? (lp.priority_buy_plan || []).length);
+      const targetSlots = Number(mp.next_target_slots ?? lp.recommended_active_slots ?? 5);
+      const reasonCN = {
+        stop_loss: '触及ATR止损',
+        breakeven_lock: '保本锁盈退出',
+        profit_lock: '移动止盈锁利',
+        time_exit: '到达波段持有期',
+        alpha_decay: '因子排名衰减',
+        regime_cut: '大盘风控降仓',
+        hold_in_band: '持有跟踪中',
+      };
+      document.getElementById('mp-status-badge').textContent =
+        `模型基准日 ${mp.as_of_date || lp.panel_last_date || '--'} · 目标 ${targetSlots} 槽 (卖 ${sells.length} / 持 ${holds.length} / 新买 ${openSlots})`;
+
+      const sellHtml = sells.length ? sells.map(s => `
+        <div class="mp-item">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span><strong>${s.name || '--'}</strong> <span class="mono muted">${s.code}</span></span>
+            <span class="badge badge-down">${reasonCN[s.action_reason] || s.action_reason}</span>
+          </div>
+          <div class="muted mono" style="font-size:11.5px;margin-top:2px;">
+            买入 ${s.entry_date} (${s.hold_days}天) · 浮盈 <span class="${clsSign(s.unr_return_pct)}">${s.unr_return_pct >= 0 ? '+' : ''}${fmtNum(s.unr_return_pct, 2)}%</span> · 现价 ${fmtNum(s.last_price, 2)}
+          </div>
+        </div>
+      `).join('') : `<div class="muted" style="font-size:12.5px;padding:6px 0;">明日无触发止损/止盈/到期需卖出的持仓</div>`;
+
+      const holdHtml = holds.length ? holds.map(h => `
+        <div class="mp-item">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span><strong>${h.name || '--'}</strong> <span class="mono muted">${h.code}</span> <span class="badge badge-neutral">${h.industry || '其他'}</span></span>
+            <span class="mono ${clsSign(h.unr_return_pct)}"><strong>${h.unr_return_pct >= 0 ? '+' : ''}${fmtNum(h.unr_return_pct, 2)}%</strong></span>
+          </div>
+          <div class="muted mono" style="font-size:11.5px;margin-top:2px;">
+            已持 ${h.hold_days}天 · 现仓约 ${fmtNum(h.weight_pct, 1)}% · ${h.stop_mode} <strong class="down">${fmtNum(h.dynamic_stop_price, 2)}</strong> (现价 ${fmtNum(h.last_price, 2)})
+          </div>
+        </div>
+      `).join('') : `<div class="muted" style="font-size:12.5px;padding:6px 0;">当前模型空仓（按右侧新买计划建仓）</div>`;
+
+      const pList = lp.priority_buy_plan || [];
+      const heldSet = new Set(holds.map(x => x.code));
+      const freshBuys = pList.filter(x => !heldSet.has(x.code)).slice(0, Math.max(openSlots, 0));
+      const buyHtml = (openSlots > 0 && freshBuys.length) ? freshBuys.map(b => `
+        <div class="mp-item">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span><strong>${b.name || '--'}</strong> <span class="mono muted">${b.code}</span></span>
+            <span class="badge badge-accent mono">${fmtNum(b.target_weight_pct, 1)}%</span>
+          </div>
+          <div class="muted" style="font-size:11.5px;margin-top:2px;">
+            ${(b.selection_reasons || []).slice(0, 2).join(' · ') || b.industry}
+          </div>
+        </div>
+      `).join('') : `<div class="muted" style="font-size:12.5px;padding:6px 0;">${openSlots === 0 ? '已有持仓满额，明日无需新开仓（新资金可参考下方全套优先标的）' : '当前情绪风控触发空仓保护'}</div>`;
+
+      document.getElementById('mp-grid').innerHTML = `
+        <div class="mp-box">
+          <div class="mp-title"><span class="down">● 明日需卖出</span><span class="badge badge-neutral mono">${sells.length} 只</span></div>
+          ${sellHtml}
+        </div>
+        <div class="mp-box">
+          <div class="mp-title"><span class="warn">● 继续持有 &amp; 动态止损</span><span class="badge badge-neutral mono">${holds.length} 只</span></div>
+          ${holdHtml}
+        </div>
+        <div class="mp-box">
+          <div class="mp-title"><span class="up">● 明日补位新买</span><span class="badge badge-neutral mono">${openSlots} 槽</span></div>
+          ${buyHtml}
+        </div>
+      `;
     }
 
     /* ============ TAB 1: LIVE PLAN ============ */
@@ -862,12 +979,13 @@
       const slotWt = Number(lp.slot_weight_pct || (100 / Math.max(1, maxSlots)));
       const totalInvPct = lp.total_invest_pct != null ? Number(lp.total_invest_pct) : Math.min(100, pList.length * slotWt);
       const cashPct = lp.cash_reserve_pct != null ? Number(lp.cash_reserve_pct) : Math.max(0, 100 - totalInvPct);
+      const gpuSt = BUNDLE.gpu_temporal_status || {};
 
       document.getElementById('live-kpis').innerHTML = `
         <div class="kpi">
           <div class="kpi-label">建议投资总仓位</div>
           <div class="kpi-val mono">${totalInvPct.toFixed(0)}% <span class="muted" style="font-size:14px;">(${pList.length}/${maxSlots}只)</span></div>
-          <div class="kpi-sub">单票 ${slotWt.toFixed(1)}% · 预留现金 ${cashPct.toFixed(0)}% · 单行业限1只</div>
+          <div class="kpi-sub">风险平价加权 · 预留现金 ${cashPct.toFixed(0)}% · 单行业限1只</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">全市场四池情绪（${pools.date || '--'}）</div>
@@ -885,35 +1003,45 @@
           <div class="kpi-sub">${gctx.overnight_risk_level || '--'}</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">公开多源数据采集状态</div>
-          <div class="kpi-val mono">${feeds.money_flow_rows ?? 0} 只资金流</div>
-          <div class="kpi-sub">解禁/减持库 ${feeds.structured_minefields_loaded ?? 0} · 公告核查 ${feeds.announcements_checked ?? 0}</div>
+          <div class="kpi-label">V6 数据与 GPU 深度引擎</div>
+          <div class="kpi-val mono">${gpuSt.active ? 'GPU已融合' : '38因子+PIT'}</div>
+          <div class="kpi-sub">${feeds.money_flow_rows ?? 0}资金流 · 99.7%行业 · ${gpuSt.active ? `${gpuSt.gpu_name} (${Math.round((gpuSt.blend_weight||0)*100)}%)` : 'Colab GPU待接入'}</div>
         </div>
       `;
 
+      renderModelPortfolio();
+
+      const exitTxt = (lp.auction_925_rules && lp.auction_925_rules.exit_rules) || '';
       document.getElementById('live-rules-note').textContent =
-        `盘后融合打分 = 量价微结构ML底座 + 新浪主力/散户净流 + 东财龙虎榜 + 巨潮公告排雷；每只入选标的按建议投资比例等权配置，若9:25高开超+3.5%或一字板自动跳过并顺延备选。`;
+        `V6 融合打分 = 38因子(PIT盈利与现金流/业绩加速PEAD/真实股息/反彩票低波聪明钱) Walk-Forward 单调ML + 主力/散户净流 + 龙虎榜 + 公告排雷；${exitTxt}`;
+      const t5el = document.getElementById('tab5-exit-rule');
+      if (t5el && exitTxt) t5el.textContent = exitTxt;
 
       const pBody = document.querySelector('#tbl-priority tbody');
       pBody.innerHTML = pList.length ? pList.map(r => {
         const wt = Number(r.target_weight_pct || slotWt);
+        const reasons = r.selection_reasons || [];
+        const pm = r.pit_metrics || {};
+        const pyTxt = pm.profit_yoy != null ? `${pm.profit_yoy >= 0 ? '+' : ''}${pm.profit_yoy}%` : '--';
+        const roeTxt = pm.roe_ann != null ? `${pm.roe_ann}%` : '--';
+        const peTxt = pm.pe_ttm != null ? `${pm.pe_ttm}x` : '--';
+        const slPctTxt = r.stop_loss_pct != null ? `(-${r.stop_loss_pct}%)` : '';
         return `
         <tr>
           <td><strong>${r.name || '--'}</strong> <span class="mono muted">${r.code}</span></td>
           <td><span class="badge badge-neutral">${r.industry || '其他'}</span></td>
           <td class="num mono"><span class="badge badge-accent" style="font-weight:700;font-size:13px;">${wt.toFixed(1)}%</span></td>
           <td class="num mono">${fmtNum(r.ref_close, 2)}</td>
-          <td class="num mono">${fmtNum(r.circ_mv_yi, 1)}亿</td>
-          <td class="num mono">${fmtNum(r.adv20_wan, 0)}万</td>
+          <td><div class="reason-tags">${reasons.map(t => `<span class="reason-tag">${t}</span>`).join('') || '<span class="muted">--</span>'}</div></td>
+          <td class="num mono" style="font-size:11.5px;"><span class="${clsSign(pm.profit_yoy || 0)}">${pyTxt}</span> / ${roeTxt} / ${peTxt}</td>
           <td class="num mono"><strong>${fmtNum(r.final_score, 3)}</strong></td>
           <td class="num mono ${clsSign(r.main_r0_net_wan)}">${r.main_r0_net_wan >= 0 ? '+' : ''}${fmtNum(r.main_r0_net_wan, 0)}</td>
-          <td class="num mono ${clsSign(r.retail_r3_net_wan)}">${r.retail_r3_net_wan >= 0 ? '+' : ''}${fmtNum(r.retail_r3_net_wan, 0)}</td>
           <td class="mono">${r.auction_buy_zone}</td>
-          <td class="mono"><span class="down">${r.stop_loss_price}</span> / <span class="up">${r.profit_lock_trigger}</span></td>
+          <td class="mono"><span class="down">${r.stop_loss_price}</span><span class="muted" style="font-size:11px;">${slPctTxt}</span> / <span class="up">${r.profit_lock_trigger}</span></td>
           <td><span class="badge ${r.catalyst_bonus > 0 ? 'badge-up' : 'badge-neutral'}">${r.news_summary || '正常'}</span></td>
         </tr>
       `;
-      }).join('') : `<tr><td colspan="12" class="muted" style="text-align:center;padding:20px;">当前情绪/风控触发空仓保护（建议 0% 仓位空仓观望）</td></tr>`;
+      }).join('') : `<tr><td colspan="11" class="muted" style="text-align:center;padding:20px;">当前情绪/风控触发空仓保护（建议 0% 仓位空仓观望）</td></tr>`;
 
       const bBody = document.querySelector('#tbl-backup tbody');
       bBody.innerHTML = (lp.backup_watchlist || []).slice(0, 10).map(r => `
@@ -1008,7 +1136,7 @@
           return;
         }
         const sp = (BUNDLE && BUNDLE.strategy_params) || {};
-        const slPct = Number(sp.stop_loss_pct ?? 0.10);
+        const slPct = item.stop_loss_pct != null ? Number(item.stop_loss_pct) / 100.0 : Number(sp.stop_loss_pct ?? 0.10);
         const tpPct = Number(sp.take_profit_trigger ?? 0.20);
         if (approved.length < targetSlots) {
           approved.push({
@@ -1353,9 +1481,9 @@
           ctx.setLineDash([4, 3]);
           ctx.beginPath(); ctx.moveTo(hx, pad.t); ctx.lineTo(hx, H1 - pad.b); ctx.stroke();
           ctx.setLineDash([]);
-          const eqRmb = fmtRmb(300000 * nav[hoverIdx]);
+          const cumPct = fmtPct(nav[hoverIdx] - 1.0, 1);
           document.getElementById('chart-hover-readout').textContent =
-            `${dates[hoverIdx]} | 策略 ${nav[hoverIdx].toFixed(3)}x (${eqRmb}) | 回撤 ${(dd[hoverIdx]*100).toFixed(1)}% | 沪深300 ${(b300[hoverIdx]||1).toFixed(3)}x`;
+            `${dates[hoverIdx]} | 策略 ${nav[hoverIdx].toFixed(3)}x (${cumPct}) | 回撤 ${(dd[hoverIdx]*100).toFixed(1)}% | 沪深300 ${(b300[hoverIdx]||1).toFixed(3)}x`;
         }
       }
 
@@ -1425,7 +1553,7 @@
             <td class="num mono">${fmtNum(t.entry_price, 2)}</td>
             <td class="num mono">${fmtNum(t.exit_price, 2)}</td>
             <td class="num mono ${clsSign(t.net_return)}"><strong>${fmtPct(t.net_return, 2)}</strong></td>
-            <td><span class="badge ${t.exit_reason==='stop_loss'?'badge-down':(t.exit_reason==='profit_lock'?'badge-up':'badge-neutral')}">${t.exit_reason}</span></td>
+            <td><span class="badge ${t.exit_reason==='stop_loss'?'badge-down':((t.exit_reason==='profit_lock'||t.exit_reason==='breakeven_lock')?'badge-up':'badge-neutral')}">${t.exit_reason}</span></td>
           </tr>
         `).join('');
       };
@@ -1434,7 +1562,7 @@
       draw();
     }
 
-    /* ============ TAB 5: SAFETY RULES ============ */
+    /* ============ TAB 5: SAFETY RULES & GPU DEEP STATUS ============ */
     function renderSafetyRules() {
       const rules = BUNDLE.universe_rules || {};
       const labels = {
@@ -1453,13 +1581,48 @@
         .join('');
     }
 
+    function renderGpuDeepStatus() {
+      const st = BUNDLE.gpu_temporal_status || {};
+      const badge = document.getElementById('gpu-status-badge');
+      const body = document.getElementById('gpu-deep-body');
+      if (!badge || !body) return;
+      if (!st.active || !st.ablation) {
+        badge.textContent = 'Colab Pro L4/A100 待接入';
+        badge.className = 'badge badge-accent';
+        return;
+      }
+      badge.textContent = `已上线融合 (${st.gpu_name || 'GPU'} · 权重 ${Math.round((st.blend_weight || 0)*100)}%)`;
+      badge.className = 'badge badge-up';
+      const rows = Object.entries(st.ablation).map(([k, v]) => `
+        <tr>
+          <td class="mono"><strong>${k}</strong></td>
+          <td class="num mono">${(v.ic_5d >= 0 ? '+' : '') + Number(v.ic_5d || 0).toFixed(4)}</td>
+          <td class="num mono">${(v.ic_10d >= 0 ? '+' : '') + Number(v.ic_10d || 0).toFixed(4)}</td>
+          <td class="num mono ${clsSign(v.cagr)}">${fmtPct(v.cagr, 2)}</td>
+          <td class="num mono">${fmtNum(v.sharpe, 2)}</td>
+          <td class="num mono down">${fmtPct(v.max_dd, 2)}</td>
+        </tr>
+      `).join('');
+      body.innerHTML = `
+        <p class="muted" style="margin-top:0;">
+          已加载 Colab Pro <strong>${st.gpu_name || 'GPU'}</strong> 训练权重（训练截止 <code>${st.trained_up_to || '--'}</code>，架构 <code>${(st.archs || []).join(' + ')}</code>），每日 15:45 自动以 <strong>${Math.round((st.blend_weight || 0)*100)}%</strong> 权重与 V6 表格模型实时融合推理：
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>样本外消融方案</th><th class="num">5日IC</th><th class="num">10日IC</th><th class="num">年化CAGR</th><th class="num">夏普</th><th class="num">最大回撤</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
     document.getElementById('btn-refresh').addEventListener('click', async () => {
       const btn = document.getElementById('btn-refresh');
       btn.disabled = true;
       if (IS_STATIC_MODE) {
         if (window.__QUANT_BUNDLE__) {
           btn.disabled = false;
-          showToast('当前为离线快照页；访问在线 GitHub Pages 网址可随时拉取每日自动更新');
+          showToast('当前为离线快照页；访问在线终端网址可随时拉取每日自动更新');
           return;
         }
         btn.textContent = '正在拉取最新发布数据...';
