@@ -576,6 +576,7 @@
             <button class="btn btn-primary" id="btn-goto-auction" type="button">带入 9:25 竞价过滤器 →</button>
           </div>
         </div>
+        <div class="guidance-box" id="kronos-observer-bar" style="display:none;margin-bottom:10px;"></div>
         <div class="exec-card-grid hidden" id="priority-cards"></div>
         <div class="table-wrap" id="priority-table-wrap">
           <table id="tbl-priority">
@@ -586,6 +587,7 @@
                 <th class="num">投资比例 / 参考手数</th>
                 <th class="num">参考价</th>
                 <th>核心选股逻辑 &amp; 美股联动</th>
+                <th>Kronos 5日概率预测</th>
                 <th class="num">财报速览(净利/ROE/PE)</th>
                 <th class="num">综合分</th>
                 <th class="num">主力净流(万)</th>
@@ -615,7 +617,7 @@
                   <th class="num">综合分</th>
                   <th class="num">主力净流(万)</th>
                   <th class="num">流通市值</th>
-                  <th>公告状态</th>
+                  <th>Kronos 5日 / 状态</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -873,6 +875,7 @@
                 <th>代码 / 名称</th>
                 <th>行业</th>
                 <th class="num">建议比例</th>
+                <th>Kronos 5日预测</th>
                 <th>实盘买入日</th>
                 <th class="num">9:30开盘价</th>
                 <th class="num">T+1净收益</th>
@@ -1353,6 +1356,7 @@
             已持 ${h.hold_days}天 · 现仓约 ${fmtNum(h.weight_pct, 1)}% · ${h.stop_mode} <strong class="down">${fmtNum(h.dynamic_stop_price, 2)}</strong> (现价 ${fmtNum(h.last_price, 2)})
           </div>
           ${h.overnight_us_tag ? `<div style="margin-top:3px;"><span class="reason-tag ${h.overnight_us_tag.startsWith('承压') ? 'tag-us-warn' : (h.overnight_us_tag.startsWith('外盘顺风') ? 'tag-us-up' : 'tag-us-flat')}">${h.overnight_us_tag}</span></div>` : ''}
+          ${h.kronos_5d ? `<div style="margin-top:3px;">${renderKronosCell(h.kronos_5d, false)}</div>` : ''}
           ${h.overnight_alert ? `<div style="margin-top:3px;"><span class="badge badge-warn">昨夜公告预警: ${h.overnight_alert}</span></div>` : ''}
         </div>
       `).join('') : `<div class="muted" style="font-size:12.5px;padding:6px 0;">当前模型空仓（按下方新买计划建仓）</div>`;
@@ -1388,11 +1392,62 @@
       `;
     }
 
+    function renderKronosSparkSvg(k5) {
+      if (!k5 || !Array.isArray(k5.median_path_pct) || !k5.median_path_pct.length) return '';
+      const med = [0, ...k5.median_path_pct.map(Number)];
+      const p20 = [0, ...(Array.isArray(k5.p20_path_pct) ? k5.p20_path_pct.map(Number) : k5.median_path_pct.map(Number))];
+      const p80 = [0, ...(Array.isArray(k5.p80_path_pct) ? k5.p80_path_pct.map(Number) : k5.median_path_pct.map(Number))];
+      const all = [...med, ...p20, ...p80, 1.0, -1.0];
+      const lo = Math.min(...all);
+      const hi = Math.max(...all);
+      const span = Math.max(hi - lo, 0.5);
+      const W = 82, H = 26, pad = 2;
+      const xOf = i => pad + (i / (med.length - 1)) * (W - pad * 2);
+      const yOf = v => pad + ((hi - v) / span) * (H - pad * 2);
+      const y0 = yOf(0).toFixed(1);
+      const polyPts = [
+        ...p80.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`),
+        ...[...p20].reverse().map((v, ri) => `${xOf(p20.length - 1 - ri).toFixed(1)},${yOf(v).toFixed(1)}`),
+      ].join(' ');
+      const medPts = med.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+      const isWarn = k5.signal_tier === 'BEARISH_WARN';
+      const isBull = k5.signal_tier === 'BULLISH';
+      const strokeCol = isWarn ? '#f59e0b' : (isBull ? '#ef4444' : '#60a5fa');
+      const fillCol = isWarn ? 'rgba(245,158,11,0.18)' : (isBull ? 'rgba(239,68,68,0.16)' : 'rgba(96,165,250,0.16)');
+      return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;margin-top:3px;"><line x1="${pad}" y1="${y0}" x2="${W-pad}" y2="${y0}" stroke="#64748b" stroke-width="0.7" stroke-dasharray="2,2" opacity="0.55"/><polygon points="${polyPts}" fill="${fillCol}"/><polyline points="${medPts}" fill="none" stroke="${strokeCol}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+
+    function renderKronosCell(k5, withSpark = true) {
+      if (!k5 || k5.ret_5d_med_pct == null) return '<span class="muted" style="font-size:11px;">待盘后推理</span>';
+      const r5 = Number(k5.ret_5d_med_pct);
+      const r3 = k5.ret_3d_med_pct != null ? Number(k5.ret_3d_med_pct) : null;
+      const tier = k5.signal_tier || 'NEUTRAL';
+      const cls = tier === 'BEARISH_WARN' ? 'badge-warn' : (tier === 'BULLISH' ? 'badge-up' : 'badge-neutral');
+      const prefix = tier === 'BEARISH_WARN' ? '⚠ ' : '';
+      const pathsTxt = `${k5.up_paths ?? '--'}/${k5.n_paths ?? 12}看涨`;
+      const tip = `Kronos-mini (${k5.as_of_date || '--'}) · 3日中位 ${r3 != null ? (r3>=0?'+':'')+r3.toFixed(2)+'%' : '--'} · 5日P20~P80: ${fmtNum(k5.ret_5d_p20_pct,2)}% ~ ${fmtNum(k5.ret_5d_p80_pct,2)}% · 路径最深回撤中位 ${fmtNum(k5.worst_low_med_pct,2)}%`;
+      const spark = withSpark ? renderKronosSparkSvg(k5) : '';
+      const sub = withSpark ? `<div class="mono muted" style="font-size:10.5px;margin-top:2px;">P20 ${k5.ret_5d_p20_pct >= 0 ? '+' : ''}${fmtNum(k5.ret_5d_p20_pct, 1)}% · 回撤 ${fmtNum(k5.worst_low_med_pct, 1)}%</div>` : '';
+      return `<div title="${tip}"><span class="badge ${cls} mono">${prefix}${r5 >= 0 ? '+' : ''}${r5.toFixed(2)}% (${pathsTxt})</span>${spark}${sub}</div>`;
+    }
+
     function renderPriorityPicks() {
       const lp = BUNDLE.live_plan || {};
       const pList = lp.priority_buy_plan || [];
       const maxSlots = Number(lp.max_slots || 5);
       const slotWt = Number(lp.slot_weight_pct || (100 / Math.max(1, maxSlots)));
+
+      const kBar = document.getElementById('kronos-observer-bar');
+      const kSum = lp.kronos_summary;
+      if (kBar) {
+        if (kSum && kSum.enabled) {
+          kBar.style.display = 'block';
+          kBar.className = `guidance-box ${kSum.priority_warn_count > 0 ? 'guidance-warn' : ''}`;
+          kBar.innerHTML = `<strong>${kSum.model || 'Kronos-mini'} K线大模型观察员（不改主排序 · 记入实盘账本验证）：</strong>${kSum.headline}`;
+        } else {
+          kBar.style.display = 'none';
+        }
+      }
 
       // 1. Mobile-first Execution Cards
       const cardsEl = document.getElementById('priority-cards');
@@ -1410,6 +1465,10 @@
           const alHtml = (al && al.auction_price != null)
             ? `<span class="badge ${alCls} mono">09:25 ${fmtNum(al.auction_price, 2)} (${al.auction_pct >= 0 ? '+' : ''}${fmtNum(al.auction_pct, 2)}%) · ${al.status === 'GREEN' ? '绿灯' : (al.status === 'RED' ? '红灯' : '黄灯')}</span>`
             : '';
+          const k5 = r.kronos_5d;
+          const kCardBadge = k5 && k5.ret_5d_med_pct != null
+            ? `<span class="badge ${k5.signal_tier === 'BEARISH_WARN' ? 'badge-warn' : (k5.signal_tier === 'BULLISH' ? 'badge-up' : 'badge-neutral')} mono">${k5.signal_tier === 'BEARISH_WARN' ? '⚠ ' : ''}Kronos5日 ${k5.ret_5d_med_pct >= 0 ? '+' : ''}${fmtNum(k5.ret_5d_med_pct, 2)}% (${k5.up_paths}/${k5.n_paths})</span>`
+            : '';
           return `
             <div class="exec-card">
               <div class="exec-card-top">
@@ -1423,6 +1482,7 @@
                     <span class="badge badge-neutral">${r.industry || '其他'}</span>
                     ${overlapBadge}
                     ${alHtml}
+                    ${kCardBadge}
                   </div>
                 </div>
                 <div style="text-align:right;">
@@ -1477,6 +1537,7 @@
           </td>
           <td class="num mono">${fmtNum(r.ref_close, 2)}</td>
           <td><div class="reason-tags">${reasons.map(t => `<span class="reason-tag">${t}</span>`).join('')}${usTag ? `<span class="reason-tag ${usTagCls}">${usTag}</span>` : ''}${(!reasons.length && !usTag) ? '<span class="muted">--</span>' : ''}</div></td>
+          <td>${renderKronosCell(r.kronos_5d, true)}</td>
           <td class="num mono" style="font-size:11.5px;"><span class="${clsSign(pm.profit_yoy || 0)}">${pyTxt}</span> / ${roeTxt} / ${peTxt}</td>
           <td class="num mono"><strong>${fmtNum(r.final_score, 3)}</strong></td>
           <td class="num mono ${clsSign(r.main_r0_net_wan)}">${r.main_r0_net_wan >= 0 ? '+' : ''}${fmtNum(r.main_r0_net_wan, 0)}</td>
@@ -1485,7 +1546,7 @@
           <td><span class="badge ${r.catalyst_bonus > 0 ? 'badge-up' : 'badge-neutral'}">${r.news_summary || '正常'}</span></td>
         </tr>
       `;
-      }).join('') : `<tr><td colspan="11" class="muted" style="text-align:center;padding:20px;">当前情绪/美股风控触发空仓保护（建议 0% 仓位空仓观望）</td></tr>`;
+      }).join('') : `<tr><td colspan="12" class="muted" style="text-align:center;padding:20px;">当前情绪/美股风控触发空仓保护（建议 0% 仓位空仓观望）</td></tr>`;
     }
 
     /* ============ TAB 1: LIVE PLAN ============ */
@@ -1531,7 +1592,7 @@
         <div class="kpi">
           <div class="kpi-label">V6 数据与多源引擎</div>
           <div class="kpi-val mono">${phaseKpi}</div>
-          <div class="kpi-sub">${feeds.hithink_fuyao_auction || (BUNDLE.data_health && BUNDLE.data_health.fuyao_enabled) ? '同花顺扶摇API · ' : ''}${feeds.money_flow_rows ?? 0}资金流 · ${gpuSt.active ? `GPU(${Math.round((gpuSt.blend_weight||0)*100)}%)` : '38因子PIT单调ML'}</div>
+          <div class="kpi-sub">${feeds.hithink_fuyao_auction || (BUNDLE.data_health && BUNDLE.data_health.fuyao_enabled) ? '扶摇API · ' : ''}${lp.kronos_summary && lp.kronos_summary.enabled ? 'Kronos-mini · ' : ''}${gpuSt.active ? `GPU(${Math.round((gpuSt.blend_weight||0)*100)}%)` : '38因子PIT单调ML'}</div>
         </div>
       `;
 
@@ -1542,7 +1603,7 @@
 
       const exitTxt = (lp.auction_925_rules && lp.auction_925_rules.exit_rules) || '';
       document.getElementById('live-rules-note').textContent =
-        `V6 融合打分 = 38因子(PIT盈利与现金流/业绩加速PEAD/真实股息/反彩票低波聪明钱) Walk-Forward 单调ML + 主力/散户净流 + 隔夜美股跨市场风控 + 公告排雷；${exitTxt}`;
+        `V6 融合打分 = 38因子(PIT盈利与现金流/业绩加速PEAD/真实股息/反彩票低波聪明钱) Walk-Forward 单调ML + 主力/散户净流 + 隔夜美股跨市场风控 + 公告排雷（附 Kronos-mini 未来5日概率参考）；${exitTxt}`;
       const t5el = document.getElementById('tab5-exit-rule');
       if (t5el && exitTxt) t5el.textContent = exitTxt;
 
@@ -1555,7 +1616,7 @@
           <td class="num mono">${fmtNum(r.final_score, 3)}</td>
           <td class="num mono ${clsSign(r.main_r0_net_wan)}">${r.main_r0_net_wan >= 0 ? '+' : ''}${fmtNum(r.main_r0_net_wan, 0)}</td>
           <td class="num mono">${fmtNum(r.circ_mv_yi, 1)}亿</td>
-          <td class="muted">${r.overnight_us_tag || r.news_summary || '常规'}</td>
+          <td class="muted">${r.kronos_5d ? renderKronosCell(r.kronos_5d, false) : (r.overnight_us_tag || r.news_summary || '常规')}</td>
         </tr>
       `).join('');
 
@@ -2061,6 +2122,9 @@
         const avgR = sum.avg_ret_latest_pct != null ? `${sum.avg_ret_latest_pct >= 0 ? '+' : ''}${Number(sum.avg_ret_latest_pct).toFixed(2)}%` : '--';
         const exR = sum.avg_hs300_excess_pct != null ? `${sum.avg_hs300_excess_pct >= 0 ? '+' : ''}${Number(sum.avg_hs300_excess_pct).toFixed(2)}%` : '--';
         const bestStr = sum.best_pick ? `${sum.best_pick.name} (${sum.best_pick.ret_pct >= 0 ? '+' : ''}${sum.best_pick.ret_pct}%)` : '--';
+        const kAcc = sum.kronos_dir_accuracy != null
+          ? `${(sum.kronos_dir_accuracy * 100).toFixed(1)}% (${sum.kronos_dir_hits}/${sum.kronos_settled_picks})`
+          : (sum.kronos_tracked_picks > 0 ? `已记 ${sum.kronos_tracked_picks} 笔待结算` : '待首笔记录');
         kpiEl.innerHTML = `
           <div class="kpi">
             <div class="kpi-label">上线后已跟踪推荐笔数</div>
@@ -2078,21 +2142,35 @@
             <div class="kpi-sub">相对同期沪深300超额 ${exR}</div>
           </div>
           <div class="kpi">
+            <div class="kpi-label">Kronos-mini 真样本外命中率</div>
+            <div class="kpi-val mono" style="font-size:16px;">${kAcc}</div>
+            <div class="kpi-sub">仅用未来真实收盘价验证（零预训练泄露）</div>
+          </div>
+          <div class="kpi">
             <div class="kpi-label">上线以来表现最佳标的</div>
             <div class="kpi-val mono" style="font-size:15px;">${bestStr}</div>
-            <div class="kpi-sub">每日盘后 16:20 自动增量结算归档</div>
+            <div class="kpi-sub">每日盘后自动增量结算归档</div>
           </div>
         `;
       }
+
+      const fmtKronosCol = (e) => {
+        if (e.kronos_5d_med_pct == null) return '<span class="muted">--</span>';
+        const v = Number(e.kronos_5d_med_pct);
+        const cls = e.kronos_signal_tier === 'BEARISH_WARN' ? 'badge-warn' : (e.kronos_signal_tier === 'BULLISH' ? 'badge-up' : 'badge-neutral');
+        const prob = e.kronos_up_prob_pct != null ? ` (${Number(e.kronos_up_prob_pct).toFixed(0)}%)` : '';
+        return `<span class="badge ${cls} mono">${e.kronos_signal_tier === 'BEARISH_WARN' ? '⚠ ' : ''}${v >= 0 ? '+' : ''}${v.toFixed(2)}%${prob}</span>`;
+      };
 
       const tbody = document.querySelector('#tbl-live-ledger tbody');
       if (tbody) {
         tbody.innerHTML = entries.length ? entries.slice(0, 80).map(e => `
           <tr>
-            <td class="mono">${e.panel_last_date || e.signal_date} <span class="badge ${e.phase === 'pre_open' ? 'badge-accent' : 'badge-neutral'}">${e.phase === 'pre_open' ? '08:10终版' : '16:20初版'}</span></td>
+            <td class="mono">${e.panel_last_date || e.signal_date} <span class="badge ${e.phase === 'pre_open' ? 'badge-accent' : 'badge-neutral'}">${e.phase === 'pre_open' ? '早盘终版' : '盘后初版'}</span></td>
             <td><strong>${e.name || '--'}</strong> <span class="mono muted">${e.code}</span></td>
             <td>${e.industry || '其他'}</td>
             <td class="num mono">${fmtNum(e.target_weight_pct, 1)}%</td>
+            <td>${fmtKronosCol(e)}</td>
             <td class="mono">${e.entry_trade_date || '<span class="muted">待开盘</span>'}</td>
             <td class="num mono">${e.entry_open_price != null ? fmtNum(e.entry_open_price, 2) : '<span class="muted">--</span>'}</td>
             <td class="num">${fmtRetCell(e.ret_t1_pct)}</td>
@@ -2102,7 +2180,7 @@
             <td class="num">${fmtRetCell(e.hs300_excess_pct)}</td>
             <td><span class="badge ${e.latest_ret_pct != null ? 'badge-neutral' : 'badge-warn'}">${e.status || '--'}</span></td>
           </tr>
-        `).join('') : `<tr><td colspan="12" class="muted" style="text-align:center;padding:18px;">账本已开启：今日起每日推荐标的将自动记账，并在次交易日盘后自动结算真实收益</td></tr>`;
+        `).join('') : `<tr><td colspan="13" class="muted" style="text-align:center;padding:18px;">账本已开启：今日起每日推荐标的将自动记账，并在次交易日盘后自动结算真实收益</td></tr>`;
       }
     }
 
