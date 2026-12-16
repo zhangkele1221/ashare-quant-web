@@ -1076,11 +1076,15 @@
       renderAll();
     }
 
-    function initAuctionGaps() {
+    function initAuctionGaps(forceZero = false) {
       const lp = BUNDLE.live_plan || {};
+      const acItems = (lp.auction_check && lp.auction_check.items) || {};
       const pool = [...(lp.priority_buy_plan || []), ...(lp.backup_watchlist || [])];
       AUC_GAPS = {};
-      pool.forEach(it => { AUC_GAPS[it.code] = 0.0; });
+      pool.forEach(it => {
+        const live = (!forceZero) ? (it.auction_live || acItems[it.code]) : null;
+        AUC_GAPS[it.code] = (live && live.auction_pct != null) ? Number(live.auction_pct) : 0.0;
+      });
     }
 
     let ACTIVE_PERSP = 'all';
@@ -1181,7 +1185,10 @@
       const ledNote = led.settled_picks > 0
         ? ` · 实盘账本已结算 ${led.settled_picks} 笔 (均收益 ${led.avg_ret_latest_pct >= 0 ? '+' : ''}${fmtNum(led.avg_ret_latest_pct, 2)}%)`
         : (led.total_tracked_picks > 0 ? ` · 实盘账本已记录 ${led.total_tracked_picks} 笔跟踪中` : '');
-      txt.innerHTML = `<strong class="${ok ? 'down' : 'warn'}">${ok ? '●' : '▲'} ${badge}</strong> <span class="muted">${detail}${ledNote}</span>`;
+      const fuyaoTag = (dh.fuyao_enabled || (lp.auction_check && lp.auction_check.source === 'hithink_fuyao'))
+        ? ` · <span class="badge badge-accent">同花顺扶摇官方API已接入</span>`
+        : '';
+      txt.innerHTML = `<strong class="${ok ? 'down' : 'warn'}">${ok ? '●' : '▲'} ${badge}</strong> <span class="muted">${detail}${ledNote}</span>${fuyaoTag}`;
     }
 
     function renderAll() {
@@ -1196,7 +1203,9 @@
       const upd = BUNDLE.generated_at ? ` · 更新于 ${BUNDLE.generated_at}` : '';
       const sched = BUNDLE.auto_update_schedule ? ` · ${BUNDLE.auto_update_schedule}` : '';
       const mdlName = (BUNDLE.strategy_params && BUNDLE.strategy_params.short_badge) || 'V6 景气成长动量';
-      const phaseLbl = lp.session_phase === 'pre_open' ? '早盘美股融合终版' : '盘后全量初版';
+      const phaseLbl = lp.session_phase === 'auction_925'
+        ? '09:25 竞价实盘核验版'
+        : (lp.session_phase === 'pre_open' ? '早盘美股融合终版' : '盘后全量初版');
       document.getElementById('hdr-meta').textContent =
         `${mdlName} · ${phaseLbl} ${lp.signal_date || '--'} (日线 ${lp.panel_last_date || '--'})${upd}${sched}`;
       initLiveToolbarOnce();
@@ -1212,22 +1221,28 @@
       const lp = BUNDLE.live_plan || {};
       const gctx = lp.global_overnight || {};
       const brief = lp.preopen_briefing || {};
-      const isPre = lp.session_phase === 'pre_open';
+      const aucChk = lp.auction_check || null;
+      const isAuc = lp.session_phase === 'auction_925' && Boolean(aucChk);
+      const isPre = lp.session_phase === 'pre_open' || isAuc;
       const indices = gctx.indices || [];
       const tier = brief.risk_tier || gctx.risk_tier || 'NORMAL';
       const tierBadgeCls = tier === 'RISK_OFF' ? 'badge-down' : (tier === 'CAUTION' ? 'badge-warn' : (tier === 'TAILWIND' ? 'badge-up' : 'badge-accent'));
 
       const phaseBadge = document.getElementById('preopen-phase-badge');
-      phaseBadge.className = `badge ${tierBadgeCls} mono`;
-      phaseBadge.textContent = isPre
-        ? `早盘美股融合终版 · ${brief.updated_at || BUNDLE.generated_at || ''}`
-        : `盘后全量初版 · 次日 08:10 自动融合美股夜盘`;
+      phaseBadge.className = `badge ${isAuc ? (aucChk.red_count > 0 ? 'badge-warn' : 'badge-up') : tierBadgeCls} mono`;
+      phaseBadge.textContent = isAuc
+        ? `09:25 竞价核验 · ${aucChk.updated_at || BUNDLE.generated_at || ''}`
+        : (isPre
+          ? `早盘美股融合终版 · ${brief.updated_at || BUNDLE.generated_at || ''}`
+          : `盘后全量初版 · 次日早盘自动融合美股夜盘`);
 
       const titleEl = document.getElementById('priority-card-title');
       if (titleEl) {
-        titleEl.textContent = isPre
-          ? '今日开盘前终版推荐标的 & 建议投资比例（已融合昨晚美股夜盘 + 夜间公告二次排雷）'
-          : '次日优先买入标的 & 建议投资比例（盘后初版 · 次日 08:10 将结合美股夜盘二次精修）';
+        titleEl.textContent = isAuc
+          ? '今日 09:25 竞价核验终版标的 & 建议投资比例（美股夜盘 + 同花顺真实集合竞价双校验）'
+          : (isPre
+            ? '今日开盘前终版推荐标的 & 建议投资比例（已融合昨晚美股夜盘 + 夜间公告二次排雷）'
+            : '次日优先买入标的 & 建议投资比例（盘后初版 · 次日早盘将结合美股夜盘与 09:25 竞价二次精修）');
       }
 
       const bullets = (brief.summary_bullets && brief.summary_bullets.length)
@@ -1237,7 +1252,20 @@
       const vetoCnt = Number(brief.overnight_vetoed_count || 0);
       const holdAlerts = brief.holding_alerts || [];
 
-      let sumHtml = `<div><strong>外盘综合结论：</strong><span class="${tier === 'RISK_OFF' ? 'down' : (tier === 'CAUTION' ? 'warn' : '')}">${slotNote || '--'}</span>`;
+      let sumHtml = '';
+      if (isAuc) {
+        const repHtml = (aucChk.replacements || []).length
+          ? `<div style="margin-top:4px;">` + aucChk.replacements.map(r =>
+              `<span class="badge badge-warn">拦截 ${r.dropped_name}(${r.dropped_code}): ${r.dropped_reason}${r.replacement_code ? ` → 顺延绿灯备选 ${r.replacement_name}(${r.replacement_code}, ${r.replacement_auction_pct >= 0 ? '+' : ''}${fmtNum(r.replacement_auction_pct, 2)}%)` : ''}</span>`
+            ).join(' ') + `</div>`
+          : '';
+        const lls = aucChk.live_limit_stats;
+        const llsTxt = lls && lls.seal_rate != null
+          ? ` · 同花顺实时盘面(${lls.trade_date})：涨停 ${lls.zt_count} / 跌停 ${lls.dt_count} / 封板率 ${(lls.seal_rate * 100).toFixed(1)}%${lls.promotion_2b_rate != null ? ` · 二板晋级 ${(lls.promotion_2b_rate * 100).toFixed(0)}%` : ''}`
+          : '';
+        sumHtml += `<div class="guidance-box ${aucChk.red_count > 0 ? 'guidance-warn' : ''}" style="margin-bottom:8px;"><strong>同花顺 09:25 集合竞价实盘核验：</strong>${aucChk.headline}${llsTxt}${repHtml}</div>`;
+      }
+      sumHtml += `<div><strong>外盘综合结论：</strong><span class="${tier === 'RISK_OFF' ? 'down' : (tier === 'CAUTION' ? 'warn' : '')}">${slotNote || '--'}</span>`;
       if (isPre && vetoCnt > 0) {
         sumHtml += ` · <span class="badge badge-warn">昨夜公告新增排雷拦截 ${vetoCnt} 只并已自动顺延替补</span>`;
       } else if (isPre) {
@@ -1377,6 +1405,11 @@
           const lotTxt = calcLocalLots(wt, r.ref_close);
           const slPctTxt = r.stop_loss_pct != null ? `-${r.stop_loss_pct}%` : '';
           const overlapBadge = r.already_in_model_portfolio ? `<span class="badge badge-warn">已在持仓·勿重复买</span>` : '';
+          const al = r.auction_live;
+          const alCls = al ? (al.status === 'GREEN' ? 'badge-up' : (al.status === 'RED' ? 'badge-down' : 'badge-warn')) : '';
+          const alHtml = (al && al.auction_price != null)
+            ? `<span class="badge ${alCls} mono">09:25 ${fmtNum(al.auction_price, 2)} (${al.auction_pct >= 0 ? '+' : ''}${fmtNum(al.auction_pct, 2)}%) · ${al.status === 'GREEN' ? '绿灯' : (al.status === 'RED' ? '红灯' : '黄灯')}</span>`
+            : '';
           return `
             <div class="exec-card">
               <div class="exec-card-top">
@@ -1389,6 +1422,7 @@
                   <div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap;">
                     <span class="badge badge-neutral">${r.industry || '其他'}</span>
                     ${overlapBadge}
+                    ${alHtml}
                   </div>
                 </div>
                 <div style="text-align:right;">
@@ -1424,6 +1458,11 @@
         const peTxt = pm.pe_ttm != null ? `${pm.pe_ttm}x` : '--';
         const slPctTxt = r.stop_loss_pct != null ? `(-${r.stop_loss_pct}%)` : '';
         const overlapHtml = r.already_in_model_portfolio ? `<div style="margin-top:3px;"><span class="badge badge-warn">已在持仓·勿重买</span></div>` : '';
+        const al = r.auction_live;
+        const alCls = al ? (al.status === 'GREEN' ? 'badge-up' : (al.status === 'RED' ? 'badge-down' : 'badge-warn')) : '';
+        const alSub = (al && al.auction_price != null)
+          ? `<div style="margin-top:3px;"><span class="badge ${alCls} mono" title="${al.verdict_note || ''}">${fmtNum(al.auction_price, 2)} (${al.auction_pct >= 0 ? '+' : ''}${fmtNum(al.auction_pct, 2)}%) ${al.status === 'GREEN' ? '绿灯' : (al.status === 'RED' ? '红灯' : '黄灯')}</span></div>`
+          : '';
         return `
         <tr>
           <td>
@@ -1441,7 +1480,7 @@
           <td class="num mono" style="font-size:11.5px;"><span class="${clsSign(pm.profit_yoy || 0)}">${pyTxt}</span> / ${roeTxt} / ${peTxt}</td>
           <td class="num mono"><strong>${fmtNum(r.final_score, 3)}</strong></td>
           <td class="num mono ${clsSign(r.main_r0_net_wan)}">${r.main_r0_net_wan >= 0 ? '+' : ''}${fmtNum(r.main_r0_net_wan, 0)}</td>
-          <td class="mono">${r.auction_buy_zone}</td>
+          <td class="mono">${r.auction_buy_zone}${alSub}</td>
           <td class="mono"><span class="down">${r.stop_loss_price}</span><span class="muted" style="font-size:11px;">${slPctTxt}</span> / <span class="up">${r.profit_lock_trigger}</span></td>
           <td><span class="badge ${r.catalyst_bonus > 0 ? 'badge-up' : 'badge-neutral'}">${r.news_summary || '正常'}</span></td>
         </tr>
@@ -1462,6 +1501,9 @@
       const totalInvPct = lp.total_invest_pct != null ? Number(lp.total_invest_pct) : Math.min(100, pList.length * slotWt);
       const cashPct = lp.cash_reserve_pct != null ? Number(lp.cash_reserve_pct) : Math.max(0, 100 - totalInvPct);
       const gpuSt = BUNDLE.gpu_temporal_status || {};
+      const sealTxt = pools.seal_rate != null ? `封板率 ${(Number(pools.seal_rate)*100).toFixed(1)}%` : `炸板 ${pools.zb_count ?? 0} (${((pools.bomb_rate || 0)*100).toFixed(0)}%)`;
+      const promo2Txt = pools.promotion_2b_rate != null ? ` · 二板晋级 ${(Number(pools.promotion_2b_rate)*100).toFixed(0)}%` : '';
+      const phaseKpi = lp.session_phase === 'auction_925' ? '09:25竞价版' : (lp.session_phase === 'pre_open' ? '早盘美股版' : '盘后全量版');
 
       renderDataHealth();
 
@@ -1474,7 +1516,7 @@
         <div class="kpi">
           <div class="kpi-label">全市场四池情绪（${pools.date || '--'}）</div>
           <div class="kpi-val mono"><span class="up">${pools.zt_count ?? 0}涨停</span> / <span class="down">${pools.dt_count ?? 0}跌停</span></div>
-          <div class="kpi-sub">炸板 ${pools.zb_count ?? 0} (${((pools.bomb_rate || 0)*100).toFixed(0)}%) · 最高 ${pools.max_limit_days ?? 0}连板</div>
+          <div class="kpi-sub">${sealTxt}${promo2Txt} · 最高 ${pools.max_limit_days ?? 0}连板</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">昨日涨停今日溢价</div>
@@ -1487,9 +1529,9 @@
           <div class="kpi-sub">${gctx.overnight_risk_level || '--'}</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">V6 数据与双更引擎</div>
-          <div class="kpi-val mono">${lp.session_phase === 'pre_open' ? '08:10终版' : '16:20初版'}</div>
-          <div class="kpi-sub">${feeds.money_flow_rows ?? 0}资金流 · 13外盘联动 · ${gpuSt.active ? `GPU(${Math.round((gpuSt.blend_weight||0)*100)}%)` : '38因子PIT单调ML'}</div>
+          <div class="kpi-label">V6 数据与多源引擎</div>
+          <div class="kpi-val mono">${phaseKpi}</div>
+          <div class="kpi-sub">${feeds.hithink_fuyao_auction || (BUNDLE.data_health && BUNDLE.data_health.fuyao_enabled) ? '同花顺扶摇API · ' : ''}${feeds.money_flow_rows ?? 0}资金流 · ${gpuSt.active ? `GPU(${Math.round((gpuSt.blend_weight||0)*100)}%)` : '38因子PIT单调ML'}</div>
         </div>
       `;
 
@@ -1686,16 +1728,22 @@
       document.getElementById('btn-sim-stress').onclick = () => {
         const lp = BUNDLE.live_plan || {};
         const p = lp.priority_buy_plan || [];
-        initAuctionGaps();
+        initAuctionGaps(true);
         if (p[0]) AUC_GAPS[p[0].code] = 5.5;
         if (p[1]) AUC_GAPS[p[1].code] = 10.0;
         runLocalAuctionFilter();
         showToast('已模拟前2名高开+5.5%与一字涨停，右侧自动顺延备选补位');
       };
-      document.getElementById('btn-sim-reset').onclick = () => {
-        initAuctionGaps();
-        runLocalAuctionFilter();
-      };
+      const resetBtn = document.getElementById('btn-sim-reset');
+      const hasLiveAuc = Boolean((BUNDLE.live_plan || {}).auction_check);
+      if (resetBtn) {
+        resetBtn.textContent = hasLiveAuc ? '恢复 09:25 真实竞价' : '重置为平开 0%';
+        resetBtn.onclick = () => {
+          initAuctionGaps(false);
+          runLocalAuctionFilter();
+          showToast(hasLiveAuc ? '已恢复同花顺 09:25 真实集合竞价涨幅' : '已重置为平开 0%');
+        };
+      }
       document.getElementById('btn-goto-auction').onclick = () => {
         document.querySelector('.tab-btn[data-tab="auction"]').click();
       };
